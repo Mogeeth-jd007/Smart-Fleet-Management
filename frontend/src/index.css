@@ -587,3 +587,72 @@ body {
   flex-direction: column;
   gap: 0.45rem;
 }
+
+.due-pill-not_due {
+  background-color: #dcfce7;
+  color: #166534;
+}
+
+.due-pill-due_soon {
+  background-color: #fef3c7;
+  color: #92400e;
+}
+
+.due-pill-overdue {
+  background-color: #fee2e2;
+  color: #991b1b;
+}
+
+.due-pill-no_service_record {
+  background-color: #f1f5f9;
+  color: #475569;
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 1rem;
+}
+
+.kpi-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 1.1rem 1.2rem;
+  text-decoration: none;
+  color: #0f172a;
+  transition: border-color 0.15s ease;
+}
+
+.kpi-card:hover {
+  border-color: #2563eb;
+}
+
+.kpi-card-alert {
+  border-left: 4px solid #dc2626;
+}
+
+.kpi-card-warn {
+  border-left: 4px solid #d97706;
+}
+
+.kpi-label {
+  font-size: 0.82rem;
+  color: #475569;
+  font-weight: 600;
+}
+
+.kpi-value {
+  font-size: 1.85rem;
+  line-height: 1.15;
+  color: #0f172a;
+}
+
+.kpi-link {
+  font-size: 0.8rem;
+  color: #2563eb;
+  font-weight: 500;
+}

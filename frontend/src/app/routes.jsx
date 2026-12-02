@@ -3,13 +3,15 @@ import { EmptyState } from '../components/common/EmptyState';
 import { AppLayout } from '../components/layout/AppLayout';
 import { LoginPage } from '../features/auth/LoginPage';
 import { UsersPage } from '../features/auth/UsersPage';
-import { DashboardPlaceholderPage } from '../features/dashboard/DashboardPlaceholderPage';
+import { DashboardPage } from '../features/dashboard/DashboardPage';
 import { DeliveriesListPage } from '../features/deliveries/DeliveriesListPage';
 import { DeliveryDetailsPage } from '../features/deliveries/DeliveryDetailsPage';
 import { NewDeliveryPage } from '../features/deliveries/NewDeliveryPage';
 import { DriverDetailsPage } from '../features/drivers/DriverDetailsPage';
 import { DriverFormPage } from '../features/drivers/DriverFormPage';
 import { DriversListPage } from '../features/drivers/DriversListPage';
+import { FuelRecordsPage } from '../features/fuel/FuelRecordsPage';
+import { MaintenancePage } from '../features/maintenance/MaintenancePage';
 import { RoutePlanningPage } from '../features/routes/RoutePlanningPage';
 import { TrackingPage } from '../features/tracking/TrackingPage';
 import { VehicleDetailsPage } from '../features/vehicles/VehicleDetailsPage';
@@ -40,7 +42,7 @@ export function AppRoutes() {
 
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
-          <Route path="/" element={<DashboardPlaceholderPage />} />
+          <Route path="/" element={<DashboardPage />} />
           <Route path="/vehicles" element={<VehiclesListPage />} />
           <Route path="/vehicles/new" element={<VehicleFormPage />} />
           <Route path="/vehicles/:id" element={<VehicleDetailsPage />} />
@@ -54,8 +56,8 @@ export function AppRoutes() {
           <Route path="/deliveries/:id" element={<DeliveryDetailsPage />} />
           <Route path="/tracking" element={<TrackingPage />} />
           <Route path="/routes" element={<RoutePlanningPage />} />
-          <Route path="/fuel" element={<ModulePlaceholder title="Fuel Records" />} />
-          <Route path="/maintenance" element={<ModulePlaceholder title="Maintenance" />} />
+          <Route path="/fuel" element={<FuelRecordsPage />} />
+          <Route path="/maintenance" element={<MaintenancePage />} />
 
           <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
             <Route path="/users" element={<UsersPage />} />

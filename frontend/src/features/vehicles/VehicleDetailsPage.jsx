@@ -4,8 +4,14 @@ import { EmptyState } from '../../components/common/EmptyState';
 import { ErrorState } from '../../components/common/ErrorState';
 import { LoadingState } from '../../components/common/LoadingState';
 import { listDeliveries } from '../../services/deliveryService';
+import { getVehicleFuelSummary, listFuelRecords } from '../../services/fuelService';
+import {
+  getMaintenanceOverview,
+  listMaintenanceRecords,
+} from '../../services/maintenanceService';
 import { deactivateVehicle, getVehicle } from '../../services/vehicleService';
 import { formatUtcToLocal } from '../../utils/date';
+import { formatCurrencyInr } from '../../utils/formatting';
 
 export function VehicleDetailsPage() {
   const { id } = useParams();
@@ -17,6 +23,16 @@ export function VehicleDetailsPage() {
   const [deliveries, setDeliveries] = useState([]);
   const [deliveriesLoading, setDeliveriesLoading] = useState(true);
   const [deliveriesError, setDeliveriesError] = useState('');
+
+  const [fuelRecords, setFuelRecords] = useState([]);
+  const [fuelSummary, setFuelSummary] = useState(null);
+  const [fuelLoading, setFuelLoading] = useState(true);
+  const [fuelError, setFuelError] = useState('');
+
+  const [maintenanceRecords, setMaintenanceRecords] = useState([]);
+  const [maintenanceReminder, setMaintenanceReminder] = useState(null);
+  const [maintenanceLoading, setMaintenanceLoading] = useState(true);
+  const [maintenanceError, setMaintenanceError] = useState('');
 
   const loadVehicle = useCallback(async () => {
     setLoading(true);
@@ -44,10 +60,46 @@ export function VehicleDetailsPage() {
     }
   }, [id]);
 
+  const loadFuel = useCallback(async () => {
+    setFuelLoading(true);
+    setFuelError('');
+    try {
+      const [recordsRes, summaryRes] = await Promise.all([
+        listFuelRecords({ vehicleId: id, size: 10 }),
+        getVehicleFuelSummary(id),
+      ]);
+      setFuelRecords(recordsRes.items || []);
+      setFuelSummary(summaryRes);
+    } catch (err) {
+      setFuelError(err.message || 'Failed to load vehicle fuel history.');
+    } finally {
+      setFuelLoading(false);
+    }
+  }, [id]);
+
+  const loadMaintenance = useCallback(async () => {
+    setMaintenanceLoading(true);
+    setMaintenanceError('');
+    try {
+      const [recordsRes, overviewRes] = await Promise.all([
+        listMaintenanceRecords({ vehicleId: id, size: 10 }),
+        getMaintenanceOverview({ vehicleId: id }),
+      ]);
+      setMaintenanceRecords(recordsRes.items || []);
+      setMaintenanceReminder(overviewRes[0] || null);
+    } catch (err) {
+      setMaintenanceError(err.message || 'Failed to load maintenance history.');
+    } finally {
+      setMaintenanceLoading(false);
+    }
+  }, [id]);
+
   useEffect(() => {
     loadVehicle();
     loadDeliveries();
-  }, [loadVehicle, loadDeliveries]);
+    loadFuel();
+    loadMaintenance();
+  }, [loadVehicle, loadDeliveries, loadFuel, loadMaintenance]);
 
   async function handleDeactivate() {
     if (!vehicle) {
@@ -240,10 +292,66 @@ export function VehicleDetailsPage() {
             Open Fuel Records
           </Link>
         </div>
-        <EmptyState
-          title="Fuel history not yet available"
-          description="Fuel entries and mileage summaries for this vehicle will display here after Module 7 is implemented."
-        />
+        {fuelLoading && <LoadingState message="Loading fuel history..." />}
+        {!fuelLoading && fuelError && (
+          <ErrorState title="Could not load fuel history" message={fuelError} onRetry={loadFuel} />
+        )}
+        {!fuelLoading && !fuelError && fuelRecords.length === 0 && (
+          <EmptyState
+            title="No fuel records for this vehicle"
+            description="Fuel entries and mileage metrics will appear here once recorded."
+          />
+        )}
+        {!fuelLoading && !fuelError && fuelRecords.length > 0 && (
+          <>
+            {fuelSummary && (
+              <dl className="status-grid" style={{ marginBottom: '1rem' }}>
+                <div>
+                  <dt>Total Fuel</dt>
+                  <dd>{fuelSummary.totalFuelLitres} L</dd>
+                </div>
+                <div>
+                  <dt>Total Cost</dt>
+                  <dd>{formatCurrencyInr(fuelSummary.totalCost)}</dd>
+                </div>
+                {fuelSummary.mileageAvailable && (
+                  <>
+                    <div>
+                      <dt>Mileage</dt>
+                      <dd>{fuelSummary.mileageKmPerLitre} km/L</dd>
+                    </div>
+                    <div>
+                      <dt>Cost per km</dt>
+                      <dd>{formatCurrencyInr(fuelSummary.costPerKm)} / km</dd>
+                    </div>
+                  </>
+                )}
+              </dl>
+            )}
+            <div className="table-wrap">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Recorded At (Local)</th>
+                    <th>Odometer (km)</th>
+                    <th>Fuel (L)</th>
+                    <th>Total Cost</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {fuelRecords.map((rec) => (
+                    <tr key={rec.id}>
+                      <td>{formatUtcToLocal(rec.recordedAt)}</td>
+                      <td>{rec.odometerKm}</td>
+                      <td>{rec.fuelLitres}</td>
+                      <td>{formatCurrencyInr(rec.totalCost)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
       </div>
 
       <div className="card">
@@ -253,10 +361,68 @@ export function VehicleDetailsPage() {
             Open Maintenance
           </Link>
         </div>
-        <EmptyState
-          title="Maintenance history not yet available"
-          description="Service records and odometer reminders for this vehicle will display here after Module 8 is implemented."
-        />
+        {maintenanceLoading && <LoadingState message="Loading maintenance history..." />}
+        {!maintenanceLoading && maintenanceError && (
+          <ErrorState
+            title="Could not load maintenance history"
+            message={maintenanceError}
+            onRetry={loadMaintenance}
+          />
+        )}
+        {!maintenanceLoading && !maintenanceError && maintenanceRecords.length === 0 && (
+          <EmptyState
+            title="No maintenance records for this vehicle"
+            description="Completed services and rule-based service interval reminders will appear here."
+          />
+        )}
+        {!maintenanceLoading && !maintenanceError && maintenanceRecords.length > 0 && (
+          <>
+            {maintenanceReminder && maintenanceReminder.hasServiceRecord && (
+              <dl className="status-grid" style={{ marginBottom: '1rem' }}>
+                <div>
+                  <dt>Reminder Status</dt>
+                  <dd>
+                    <span className={`pill due-pill-${maintenanceReminder.dueStatus.toLowerCase()}`}>
+                      {maintenanceReminder.dueStatus}
+                    </span>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Next Service Odometer</dt>
+                  <dd>{maintenanceReminder.nextServiceOdometerKm} km</dd>
+                </div>
+                <div>
+                  <dt>Remaining Distance</dt>
+                  <dd>{maintenanceReminder.remainingKm} km</dd>
+                </div>
+              </dl>
+            )}
+            <div className="table-wrap">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Service Date</th>
+                    <th>Odometer (km)</th>
+                    <th>Description</th>
+                    <th>Interval (km)</th>
+                    <th>Cost</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {maintenanceRecords.map((rec) => (
+                    <tr key={rec.id}>
+                      <td>{rec.serviceDate}</td>
+                      <td>{rec.odometerAtServiceKm}</td>
+                      <td>{rec.description}</td>
+                      <td>{rec.serviceIntervalKm}</td>
+                      <td>{formatCurrencyInr(rec.cost)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
       </div>
     </section>
   );

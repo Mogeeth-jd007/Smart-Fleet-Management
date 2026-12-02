@@ -41,3 +41,5 @@ app:
     simulator:
       enabled: ${TRACKING_SIMULATOR_ENABLED:false}
       interval-ms: ${TRACKING_SIMULATOR_INTERVAL_MS:15000}
+  maintenance:
+    due-soon-threshold-km: ${MAINTENANCE_DUE_SOON_KM:500}

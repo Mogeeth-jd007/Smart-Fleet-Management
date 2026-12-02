@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { EmptyState } from '../../components/common/EmptyState';
 import { ErrorState } from '../../components/common/ErrorState';
 import { LoadingState } from '../../components/common/LoadingState';
@@ -16,8 +16,10 @@ const STATUS_OPTIONS = [
 const VEHICLE_TYPE_OPTIONS = ['TRUCK', 'VAN', 'PICKUP', 'TEMPO', 'OTHER'];
 
 export function VehiclesListPage() {
+  const [searchParams] = useSearchParams();
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState(searchParams.get('status') || '');
+  const [activeFilter, setActiveFilter] = useState(searchParams.get('active') || '');
   const [typeFilter, setTypeFilter] = useState('');
   const [page, setPage] = useState(0);
   const pageSize = 20;
@@ -35,6 +37,7 @@ export function VehiclesListPage() {
         search,
         status: statusFilter,
         vehicleType: typeFilter,
+        active: activeFilter,
         page,
         size: pageSize,
       });
@@ -44,7 +47,7 @@ export function VehiclesListPage() {
     } finally {
       setLoading(false);
     }
-  }, [search, statusFilter, typeFilter, page]);
+  }, [search, statusFilter, typeFilter, activeFilter, page]);
 
   useEffect(() => {
     loadVehicles();
@@ -62,6 +65,7 @@ export function VehiclesListPage() {
   function handleResetFilters() {
     setSearch('');
     setStatusFilter('');
+    setActiveFilter('');
     setTypeFilter('');
     setPage(0);
   }

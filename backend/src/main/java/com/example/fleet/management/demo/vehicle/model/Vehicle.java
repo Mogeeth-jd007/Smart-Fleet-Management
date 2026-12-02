@@ -147,6 +147,12 @@ public class Vehicle {
 		}
 	}
 
+	public void updateOdometerIfNewer(BigDecimal newOdometerKm) {
+		if (newOdometerKm != null && newOdometerKm.compareTo(this.currentOdometerKm) > 0) {
+			this.currentOdometerKm = newOdometerKm;
+		}
+	}
+
 	public Long getId() {
 		return id;
 	}
