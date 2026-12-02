@@ -3,6 +3,9 @@ import { Link } from 'react-router-dom';
 import { EmptyState } from '../../components/common/EmptyState';
 import { ErrorState } from '../../components/common/ErrorState';
 import { LoadingState } from '../../components/common/LoadingState';
+import { NavIcon } from '../../components/common/NavIcon';
+import { PageHeader } from '../../components/common/PageHeader';
+import { StatusBadge } from '../../components/common/StatusBadge';
 import { fetchDashboardSummary } from '../../services/dashboardService';
 import { formatCurrencyInr } from '../../utils/formatting';
 
@@ -12,6 +15,14 @@ const DELIVERY_STATUS_LABELS = {
   IN_TRANSIT: 'In Transit',
   DELIVERED: 'Delivered',
   CANCELLED: 'Cancelled',
+};
+
+const DELIVERY_STATUS_COLORS = {
+  PENDING: 'var(--color-warning)',
+  ASSIGNED: '#79b8ff',
+  IN_TRANSIT: 'var(--color-info)',
+  DELIVERED: 'var(--color-success)',
+  CANCELLED: 'var(--color-danger)',
 };
 
 function defaultDateRange() {
@@ -63,52 +74,68 @@ export function DashboardPage() {
     Object.values(summary.deliveries.statusBreakdown || {}).every((v) => v === 0) &&
     summary.fuel.recordCountInPeriod === 0;
 
+  const breakdownEntries = Object.entries(summary?.deliveries?.statusBreakdown || {});
+  const totalStatusCount = breakdownEntries.reduce(
+    (sum, [, count]) => sum + Number(count || 0),
+    0
+  );
+
   return (
     <section className="page-section">
-      <div className="page-header">
-        <div>
-          <h1>Fleet Overview Dashboard</h1>
-          <p className="muted">
-            Live operational counts and period summaries from MySQL records.
-          </p>
-        </div>
-        <button type="button" className="btn btn-primary" onClick={loadSummary} disabled={loading}>
-          {loading ? 'Refreshing...' : 'Refresh'}
-        </button>
-      </div>
+      <PageHeader
+        eyebrow="Operational Overview"
+        title="Fleet Command Center"
+        subtitle="Fleet readiness, delivery pipeline, fuel spend, and maintenance reminders from MySQL records."
+        actions={
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={loadSummary}
+            disabled={loading}
+          >
+            <NavIcon name="refresh" size={15} />
+            <span>{loading ? 'Refreshing...' : 'Refresh'}</span>
+          </button>
+        }
+      />
 
-      <div className="card">
-        <div className="filter-bar">
-          <div className="form-field">
-            <label htmlFor="dash-from">Period From</label>
-            <input
-              id="dash-from"
-              type="date"
-              value={dateFrom}
-              onChange={(e) => setDateFrom(e.target.value)}
-            />
+      <div className="card dash-period-card">
+        <div className="dash-period-row">
+          <div className="dash-period-controls">
+            <div className="form-field">
+              <label htmlFor="dash-from">Period From</label>
+              <input
+                id="dash-from"
+                type="date"
+                value={dateFrom}
+                onChange={(e) => setDateFrom(e.target.value)}
+              />
+            </div>
+            <div className="form-field">
+              <label htmlFor="dash-to">Period To</label>
+              <input
+                id="dash-to"
+                type="date"
+                value={dateTo}
+                onChange={(e) => setDateTo(e.target.value)}
+              />
+            </div>
+            <div className="filter-actions">
+              <button type="button" className="btn btn-secondary" onClick={handleResetRange}>
+                Last 30 Days
+              </button>
+            </div>
           </div>
-          <div className="form-field">
-            <label htmlFor="dash-to">Period To</label>
-            <input
-              id="dash-to"
-              type="date"
-              value={dateTo}
-              onChange={(e) => setDateTo(e.target.value)}
-            />
-          </div>
-          <div className="filter-actions">
-            <button type="button" className="btn btn-secondary" onClick={handleResetRange}>
-              Last 30 Days
-            </button>
-          </div>
+
+          {summary && (
+            <div className="dash-period-meta tabular-nums">
+              <span>UTC Period:</span>
+              <strong>
+                {summary.dateFrom} to {summary.dateTo}
+              </strong>
+            </div>
+          )}
         </div>
-        {summary && (
-          <p className="muted" style={{ marginTop: '0.65rem' }}>
-            Showing period-based metrics for UTC dates{' '}
-            <strong>{summary.dateFrom}</strong> to <strong>{summary.dateTo}</strong>.
-          </p>
-        )}
       </div>
 
       {loading && <LoadingState message="Loading fleet operational summary..." />}
@@ -127,118 +154,199 @@ export function DashboardPage() {
             </div>
           )}
 
-          <div className="kpi-grid">
-            <Link to="/vehicles?active=true" className="kpi-card">
+          <div className="fleet-strip" aria-label="Fleet status overview">
+            <Link to="/vehicles?active=true" className="fleet-metric fleet-metric-amber">
               <span className="kpi-label">Total Active Vehicles</span>
-              <strong className="kpi-value">{summary.vehicles.totalActive}</strong>
+              <strong className="kpi-value tabular-nums">{summary.vehicles.totalActive}</strong>
               <span className="kpi-link">View active vehicles →</span>
             </Link>
 
-            <Link to="/vehicles?status=AVAILABLE" className="kpi-card">
+            <Link to="/vehicles?status=AVAILABLE" className="fleet-metric fleet-metric-success">
               <span className="kpi-label">Available Vehicles</span>
-              <strong className="kpi-value">{summary.vehicles.available}</strong>
+              <strong className="kpi-value tabular-nums">{summary.vehicles.available}</strong>
               <span className="kpi-link">Filter available →</span>
             </Link>
 
-            <Link to="/vehicles?status=ON_DELIVERY" className="kpi-card">
+            <Link to="/vehicles?status=ON_DELIVERY" className="fleet-metric fleet-metric-info">
               <span className="kpi-label">Vehicles On Delivery</span>
-              <strong className="kpi-value">{summary.vehicles.onDelivery}</strong>
+              <strong className="kpi-value tabular-nums">{summary.vehicles.onDelivery}</strong>
               <span className="kpi-link">Filter on delivery →</span>
             </Link>
 
-            <Link to="/vehicles?status=UNDER_MAINTENANCE" className="kpi-card">
+            <Link
+              to="/vehicles?status=UNDER_MAINTENANCE"
+              className="fleet-metric fleet-metric-warning"
+            >
               <span className="kpi-label">Under Maintenance</span>
-              <strong className="kpi-value">{summary.vehicles.underMaintenance}</strong>
+              <strong className="kpi-value tabular-nums">{summary.vehicles.underMaintenance}</strong>
               <span className="kpi-link">Filter maintenance →</span>
-            </Link>
-
-            <Link to="/deliveries?status=IN_TRANSIT" className="kpi-card">
-              <span className="kpi-label">Deliveries In Progress</span>
-              <strong className="kpi-value">{summary.deliveries.inProgress}</strong>
-              <span className="kpi-link">Assigned + In Transit →</span>
-            </Link>
-
-            <Link to="/deliveries?status=DELIVERED" className="kpi-card">
-              <span className="kpi-label">Completed Deliveries</span>
-              <strong className="kpi-value">{summary.deliveries.completedInPeriod}</strong>
-              <span className="kpi-link">
-                {summary.dateFrom} to {summary.dateTo} →
-              </span>
-            </Link>
-
-            <Link to="/maintenance?dueStatus=OVERDUE" className="kpi-card kpi-card-alert">
-              <span className="kpi-label">Overdue Service Reminders</span>
-              <strong className="kpi-value">{summary.maintenance.overdueCount}</strong>
-              <span className="kpi-link">View overdue vehicles →</span>
-            </Link>
-
-            <Link to="/maintenance?dueStatus=DUE_SOON" className="kpi-card kpi-card-warn">
-              <span className="kpi-label">
-                Due Soon (&le; {summary.maintenance.dueSoonThresholdKm} km)
-              </span>
-              <strong className="kpi-value">{summary.maintenance.dueSoonCount}</strong>
-              <span className="kpi-link">View due soon →</span>
             </Link>
           </div>
 
-          <div className="comparison-grid">
+          <div className="command-grid">
             <div className="card">
               <div className="section-header-inline">
-                <h2>Delivery Status Breakdown</h2>
+                <h2>Delivery Operations</h2>
                 <Link to="/deliveries" className="table-link">
                   All Deliveries
                 </Link>
               </div>
+
+              <div className="dash-submetrics">
+                <Link to="/deliveries?status=IN_TRANSIT" className="submetric-tile">
+                  <span className="kpi-label">Deliveries In Progress</span>
+                  <strong className="submetric-value tabular-nums">
+                    {summary.deliveries.inProgress}
+                  </strong>
+                  <span className="kpi-link">Assigned + In Transit →</span>
+                </Link>
+
+                <Link to="/deliveries?status=DELIVERED" className="submetric-tile">
+                  <span className="kpi-label">Completed Deliveries</span>
+                  <strong className="submetric-value tabular-nums">
+                    {summary.deliveries.completedInPeriod}
+                  </strong>
+                  <span className="kpi-link">
+                    {summary.dateFrom} to {summary.dateTo} →
+                  </span>
+                </Link>
+              </div>
+
+              <div className="dash-breakdown-header">
+                <h3>Status Breakdown</h3>
+                <span className="muted tabular-nums">{totalStatusCount} total orders</span>
+              </div>
+
+              {totalStatusCount > 0 && (
+                <div className="stacked-bar" aria-label="Delivery status distribution">
+                  {breakdownEntries.map(([statusKey, count]) => {
+                    if (!count) {
+                      return null;
+                    }
+                    const widthPct = (Number(count) / totalStatusCount) * 100;
+                    return (
+                      <div
+                        key={statusKey}
+                        className="stacked-bar-segment"
+                        style={{
+                          width: `${widthPct}%`,
+                          backgroundColor: DELIVERY_STATUS_COLORS[statusKey] || 'var(--color-info)',
+                        }}
+                        title={`${DELIVERY_STATUS_LABELS[statusKey] || statusKey}: ${count}`}
+                      />
+                    );
+                  })}
+                </div>
+              )}
+
               <div className="table-wrap">
                 <table className="data-table">
                   <thead>
                     <tr>
                       <th>Status</th>
-                      <th>Count</th>
+                      <th>Distribution</th>
+                      <th className="num-col">Count</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {Object.entries(summary.deliveries.statusBreakdown || {}).map(
-                      ([statusKey, count]) => (
+                    {breakdownEntries.map(([statusKey, count]) => {
+                      const numericCount = Number(count || 0);
+                      const widthPct =
+                        totalStatusCount > 0 ? (numericCount / totalStatusCount) * 100 : 0;
+                      return (
                         <tr key={statusKey}>
                           <td>
-                            <Link to={`/deliveries?status=${statusKey}`} className="table-link">
-                              {DELIVERY_STATUS_LABELS[statusKey] || statusKey}
+                            <Link to={`/deliveries?status=${statusKey}`} className="status-row-link">
+                              <StatusBadge
+                                status={statusKey}
+                                label={DELIVERY_STATUS_LABELS[statusKey] || statusKey}
+                              />
                             </Link>
                           </td>
-                          <td>{count}</td>
+                          <td>
+                            <div className="bar-track" aria-hidden="true">
+                              <div
+                                className="bar-fill"
+                                style={{
+                                  width: `${widthPct}%`,
+                                  backgroundColor:
+                                    DELIVERY_STATUS_COLORS[statusKey] || 'var(--color-info)',
+                                }}
+                              />
+                            </div>
+                          </td>
+                          <td className="num-col tabular-nums">
+                            <strong>{numericCount}</strong>
+                          </td>
                         </tr>
-                      )
-                    )}
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
             </div>
 
-            <div className="card">
-              <div className="section-header-inline">
-                <h2>Fuel Cost Summary</h2>
-                <Link to="/fuel" className="table-link">
-                  Open Fuel Records
-                </Link>
+            <div className="command-right-stack">
+              <div className="card">
+                <div className="section-header-inline">
+                  <h2>Maintenance Overview</h2>
+                  <Link to="/maintenance" className="table-link">
+                    Open Maintenance
+                  </Link>
+                </div>
+                <p className="muted" style={{ marginBottom: '12px' }}>
+                  Rule-based odometer interval reminders across active fleet units.
+                </p>
+                <div className="alert-split">
+                  <Link to="/maintenance?dueStatus=OVERDUE" className="kpi-card kpi-card-alert">
+                    <span className="kpi-label">Overdue Service</span>
+                    <strong className="kpi-value tabular-nums">
+                      {summary.maintenance.overdueCount}
+                    </strong>
+                    <span className="kpi-link">View overdue vehicles →</span>
+                  </Link>
+
+                  <Link to="/maintenance?dueStatus=DUE_SOON" className="kpi-card kpi-card-warn">
+                    <span className="kpi-label">
+                      Due Soon (&le; {summary.maintenance.dueSoonThresholdKm} km)
+                    </span>
+                    <strong className="kpi-value tabular-nums">
+                      {summary.maintenance.dueSoonCount}
+                    </strong>
+                    <span className="kpi-link">View due soon →</span>
+                  </Link>
+                </div>
               </div>
-              <p className="muted" style={{ marginBottom: '0.85rem' }}>
-                Period: {summary.dateFrom} to {summary.dateTo}
-              </p>
-              <dl className="status-grid">
-                <div>
-                  <dt>Fuel Entries</dt>
-                  <dd>{summary.fuel.recordCountInPeriod}</dd>
+
+              <div className="card">
+                <div className="section-header-inline">
+                  <h2>Fuel Expenditure</h2>
+                  <Link to="/fuel" className="table-link">
+                    Open Fuel Records
+                  </Link>
                 </div>
-                <div>
-                  <dt>Total Fuel</dt>
-                  <dd>{summary.fuel.totalLitresInPeriod} L</dd>
+                <p className="muted" style={{ marginBottom: '12px' }}>
+                  Period: {summary.dateFrom} to {summary.dateTo}
+                </p>
+
+                <div className="fuel-total-panel">
+                  <span className="kpi-label">Total Fuel Cost (INR)</span>
+                  <strong className="fuel-total-value tabular-nums">
+                    {formatCurrencyInr(summary.fuel.totalCostInPeriod)}
+                  </strong>
                 </div>
-                <div>
-                  <dt>Total Fuel Cost</dt>
-                  <dd>{formatCurrencyInr(summary.fuel.totalCostInPeriod)}</dd>
-                </div>
-              </dl>
+
+                <dl className="status-grid" style={{ marginTop: '14px' }}>
+                  <div>
+                    <dt>Fuel Entries</dt>
+                    <dd className="tabular-nums">{summary.fuel.recordCountInPeriod}</dd>
+                  </div>
+                  <div>
+                    <dt>Total Volume</dt>
+                    <dd className="tabular-nums">{summary.fuel.totalLitresInPeriod} L</dd>
+                  </div>
+                </dl>
+              </div>
             </div>
           </div>
         </>

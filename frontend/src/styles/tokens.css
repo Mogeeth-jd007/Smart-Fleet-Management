@@ -1,0 +1,76 @@
+:root {
+  color-scheme: dark;
+
+  /* Typography */
+  --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Code', 'Source Code Pro', Menlo, Consolas, monospace;
+
+  /* Core Dark Graphite & Charcoal Surfaces */
+  --bg-app: #0d1117;
+  --bg-sidebar: #101419;
+  --bg-surface: #161b22;
+  --bg-elevated: #1c2128;
+  --bg-inset: #0b0f14;
+
+  /* Borders */
+  --border-default: #2b3440;
+  --border-subtle: #212832;
+  --border-strong: #3b4656;
+
+  /* Industrial Amber Accent */
+  --accent-primary: #f59e0b;
+  --accent-hover: #d97706;
+  --accent-ink: #0d1117;
+  --accent-soft: rgba(245, 158, 11, 0.14);
+  --accent-border: rgba(245, 158, 11, 0.35);
+
+  /* Text */
+  --text-primary: #e6edf3;
+  --text-secondary: #8b949e;
+  --text-muted: #6e7681;
+
+  /* Semantic Status Colors */
+  --color-success: #3fb950;
+  --color-success-soft: rgba(63, 185, 80, 0.14);
+  --color-success-border: rgba(63, 185, 80, 0.35);
+
+  --color-warning: #f59e0b;
+  --color-warning-soft: rgba(245, 158, 11, 0.14);
+  --color-warning-border: rgba(245, 158, 11, 0.35);
+
+  --color-danger: #f85149;
+  --color-danger-soft: rgba(248, 81, 73, 0.14);
+  --color-danger-border: rgba(248, 81, 73, 0.38);
+
+  --color-info: #58a6ff;
+  --color-info-soft: rgba(88, 166, 255, 0.14);
+  --color-info-border: rgba(88, 166, 255, 0.35);
+
+  --color-neutral: #8b949e;
+  --color-neutral-soft: rgba(139, 148, 158, 0.14);
+  --color-neutral-border: rgba(139, 148, 158, 0.3);
+
+  /* 4px / 8px Spacing Scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* Restrained Corner Radii */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
+
+  /* Layout Dimensions */
+  --sidebar-width: 248px;
+  --content-max-width: 1400px;
+  --topbar-height: 56px;
+
+  /* Focus & Motion */
+  --focus-ring: 0 0 0 2px rgba(245, 158, 11, 0.45);
+  --transition-fast: 140ms ease;
+}

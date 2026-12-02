@@ -54,8 +54,9 @@ export function LeafletMap({
 
     if (polyline.length >= 2) {
       const line = L.polyline(polyline, {
-        color: '#2563eb',
+        color: '#f59e0b',
         weight: 3,
+        opacity: 0.9,
         dashArray: '6 4',
       }).addTo(layerGroup);
       polyline.forEach((pt) => boundsPoints.push(pt));
@@ -71,10 +72,10 @@ export function LeafletMap({
 
       const circle = L.circleMarker(latLng, {
         radius: marker.selected ? 10 : 8,
-        color: marker.selected ? '#1d4ed8' : '#0f172a',
+        color: marker.selected ? '#f59e0b' : '#0d1117',
         weight: marker.selected ? 3 : 2,
-        fillColor: marker.color || '#2563eb',
-        fillOpacity: 0.85,
+        fillColor: marker.color || '#58a6ff',
+        fillOpacity: 0.92,
       }).addTo(layerGroup);
 
       if (marker.popupText) {
@@ -98,7 +99,13 @@ export function LeafletMap({
   return (
     <div
       ref={containerRef}
-      style={{ height, width: '100%', borderRadius: '8px', overflow: 'hidden' }}
+      style={{
+        height,
+        width: '100%',
+        borderRadius: '6px',
+        overflow: 'hidden',
+        border: '1px solid var(--border-default)',
+      }}
       aria-label="Fleet location map"
     />
   );

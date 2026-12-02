@@ -6,7 +6,7 @@ export function ErrorState({ title = 'Something went wrong', message, onRetry })
         {message && <p className="state-message">{message}</p>}
       </div>
       {onRetry && (
-        <button type="button" className="btn btn-secondary" onClick={onRetry}>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={onRetry}>
           Retry
         </button>
       )}
