@@ -1,0 +1,20 @@
+CREATE TABLE vehicles (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    registration_number VARCHAR(32) NOT NULL,
+    vehicle_type VARCHAR(50) NOT NULL,
+    make VARCHAR(80) NOT NULL,
+    model VARCHAR(80) NOT NULL,
+    capacity_kg DECIMAL(12, 2) NOT NULL,
+    current_odometer_km DECIMAL(12, 2) NOT NULL,
+    status VARCHAR(32) NOT NULL,
+    active BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMP(6) NOT NULL,
+    updated_at TIMESTAMP(6) NOT NULL,
+    CONSTRAINT uq_vehicles_registration_number UNIQUE (registration_number),
+    CONSTRAINT chk_vehicles_capacity_positive CHECK (capacity_kg > 0),
+    CONSTRAINT chk_vehicles_odometer_non_negative CHECK (current_odometer_km >= 0),
+    CONSTRAINT chk_vehicles_status CHECK (status IN ('AVAILABLE', 'ON_DELIVERY', 'UNDER_MAINTENANCE', 'INACTIVE')),
+    INDEX idx_vehicles_status (status),
+    INDEX idx_vehicles_active (active),
+    INDEX idx_vehicles_type (vehicle_type)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
