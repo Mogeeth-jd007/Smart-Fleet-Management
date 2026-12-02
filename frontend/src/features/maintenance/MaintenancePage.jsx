@@ -3,6 +3,9 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { EmptyState } from '../../components/common/EmptyState';
 import { ErrorState } from '../../components/common/ErrorState';
 import { LoadingState } from '../../components/common/LoadingState';
+import { PageHeader } from '../../components/common/PageHeader';
+import { PaginationBar } from '../../components/common/PaginationBar';
+import { StatusBadge } from '../../components/common/StatusBadge';
 import {
   createMaintenanceRecord,
   getMaintenanceOverview,
@@ -25,6 +28,19 @@ function todayDateInput() {
   return new Date(now.getTime() - offsetMs).toISOString().slice(0, 10);
 }
 
+function remainingKmColor(dueStatus) {
+  if (dueStatus === 'OVERDUE') {
+    return 'var(--color-danger)';
+  }
+  if (dueStatus === 'DUE_SOON') {
+    return 'var(--color-warning)';
+  }
+  if (dueStatus === 'NOT_DUE') {
+    return 'var(--color-success)';
+  }
+  return 'inherit';
+}
+
 export function MaintenancePage() {
   const [searchParams] = useSearchParams();
   const initialDueStatus = searchParams.get('dueStatus') || '';
@@ -39,7 +55,12 @@ export function MaintenancePage() {
   const [overviewLoading, setOverviewLoading] = useState(true);
   const [overviewError, setOverviewError] = useState('');
 
-  const [recordsData, setRecordsData] = useState({ items: [], page: 0, size: pageSize, totalElements: 0 });
+  const [recordsData, setRecordsData] = useState({
+    items: [],
+    page: 0,
+    size: pageSize,
+    totalElements: 0,
+  });
   const [recordsLoading, setRecordsLoading] = useState(true);
   const [recordsError, setRecordsError] = useState('');
 
@@ -188,23 +209,19 @@ export function MaintenancePage() {
     setPage(0);
   }
 
-  const totalPages = Math.max(1, Math.ceil(recordsData.totalElements / pageSize));
-
   return (
     <section className="page-section">
-      <div className="page-header">
-        <div>
-          <h1>Maintenance &amp; Service Reminders</h1>
-          <p className="muted">
-            Record completed vehicle services and track rule-based odometer service interval reminders.
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Fleet Assets"
+        title="Maintenance & Service Reminders"
+        subtitle="Record completed vehicle services and track rule-based odometer service interval reminders."
+        actions={<span className="sim-tag">Rule-Based Intervals</span>}
+      />
 
       <div className="card">
         <h2>Add Maintenance Record</h2>
         {submitError && (
-          <div className="state-box state-error" role="alert">
+          <div className="state-box state-error" role="alert" style={{ marginBottom: '12px' }}>
             <span>{submitError}</span>
           </div>
         )}
@@ -311,8 +328,12 @@ export function MaintenancePage() {
       </div>
 
       <div className="card">
-        <h2>Rule-Based Service Interval Reminders</h2>
-        <div className="filter-bar" style={{ marginBottom: '1rem' }}>
+        <div className="section-header-inline">
+          <h2>Rule-Based Service Interval Reminders</h2>
+          <span className="muted tabular-nums">{overview.length} vehicles</span>
+        </div>
+
+        <div className="filter-bar" style={{ marginBottom: '16px' }}>
           <div className="form-field">
             <label htmlFor="filter-m-vehicle">Vehicle</label>
             <select
@@ -349,7 +370,7 @@ export function MaintenancePage() {
 
           <div className="filter-actions">
             <button type="button" className="btn btn-secondary" onClick={handleClearFilters}>
-              Clear
+              Clear Filters
             </button>
           </div>
         </div>
@@ -374,10 +395,10 @@ export function MaintenancePage() {
               <thead>
                 <tr>
                   <th>Vehicle</th>
-                  <th>Last Service Odometer</th>
-                  <th>Current Odometer</th>
-                  <th>Next Service Threshold</th>
-                  <th>Remaining Distance</th>
+                  <th className="num-col">Last Service Odometer</th>
+                  <th className="num-col">Current Odometer</th>
+                  <th className="num-col">Next Service Threshold</th>
+                  <th className="num-col">Remaining Distance</th>
                   <th>Reminder Status</th>
                 </tr>
               </thead>
@@ -385,24 +406,31 @@ export function MaintenancePage() {
                 {overview.map((item) => (
                   <tr key={item.vehicleId}>
                     <td>
-                      <Link to={`/vehicles/${item.vehicleId}`} className="table-link">
+                      <Link to={`/vehicles/${item.vehicleId}`} className="table-link mono-reg">
                         {item.vehicleRegistrationNumber}
                       </Link>
                     </td>
-                    <td>
+                    <td className="num-col tabular-nums">
                       {item.hasServiceRecord ? `${item.lastServiceOdometerKm} km` : '—'}
                     </td>
-                    <td>{item.currentOdometerKm} km</td>
-                    <td>
+                    <td className="num-col tabular-nums">{item.currentOdometerKm} km</td>
+                    <td className="num-col tabular-nums">
                       {item.hasServiceRecord ? `${item.nextServiceOdometerKm} km` : '—'}
                     </td>
-                    <td>
+                    <td
+                      className="num-col tabular-nums"
+                      style={{
+                        color: remainingKmColor(item.dueStatus),
+                        fontWeight: item.hasServiceRecord ? 600 : 400,
+                      }}
+                    >
                       {item.hasServiceRecord ? `${item.remainingKm} km` : '—'}
                     </td>
                     <td>
-                      <span className={`pill due-pill-${item.dueStatus.toLowerCase()}`}>
-                        {DUE_STATUS_LABELS[item.dueStatus] || item.dueStatus}
-                      </span>
+                      <StatusBadge
+                        status={item.dueStatus}
+                        label={DUE_STATUS_LABELS[item.dueStatus] || item.dueStatus}
+                      />
                     </td>
                   </tr>
                 ))}
@@ -413,7 +441,11 @@ export function MaintenancePage() {
       </div>
 
       <div className="card">
-        <h2>Maintenance History ({recordsData.totalElements})</h2>
+        <div className="section-header-inline">
+          <h2>Maintenance History</h2>
+          <span className="muted tabular-nums">{recordsData.totalElements} records</span>
+        </div>
+
         {recordsLoading && <LoadingState message="Loading maintenance history..." />}
         {!recordsLoading && recordsError && (
           <ErrorState
@@ -436,56 +468,39 @@ export function MaintenancePage() {
                   <tr>
                     <th>Service Date</th>
                     <th>Vehicle</th>
-                    <th>Odometer (km)</th>
+                    <th className="num-col">Odometer (km)</th>
                     <th>Description</th>
-                    <th>Interval (km)</th>
-                    <th>Next Threshold (km)</th>
-                    <th>Cost</th>
+                    <th className="num-col">Interval (km)</th>
+                    <th className="num-col">Next Threshold (km)</th>
+                    <th className="num-col">Cost</th>
                   </tr>
                 </thead>
                 <tbody>
                   {recordsData.items.map((rec) => (
                     <tr key={rec.id}>
-                      <td>{rec.serviceDate}</td>
+                      <td className="tabular-nums">{rec.serviceDate}</td>
                       <td>
-                        <Link to={`/vehicles/${rec.vehicleId}`} className="table-link">
+                        <Link to={`/vehicles/${rec.vehicleId}`} className="table-link mono-code">
                           {rec.vehicleRegistrationNumber || `Vehicle #${rec.vehicleId}`}
                         </Link>
                       </td>
-                      <td>{rec.odometerAtServiceKm}</td>
+                      <td className="num-col tabular-nums">{rec.odometerAtServiceKm}</td>
                       <td>{rec.description}</td>
-                      <td>{rec.serviceIntervalKm}</td>
-                      <td>{rec.nextServiceOdometerKm}</td>
-                      <td>{formatCurrencyInr(rec.cost)}</td>
+                      <td className="num-col tabular-nums">{rec.serviceIntervalKm}</td>
+                      <td className="num-col tabular-nums">{rec.nextServiceOdometerKm}</td>
+                      <td className="num-col tabular-nums">{formatCurrencyInr(rec.cost)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
 
-            <div className="pagination-bar">
-              <span className="muted">
-                Page {page + 1} of {totalPages}
-              </span>
-              <div className="row-actions">
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  disabled={page === 0}
-                  onClick={() => setPage((p) => Math.max(0, p - 1))}
-                >
-                  Previous
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  disabled={page + 1 >= totalPages}
-                  onClick={() => setPage((p) => p + 1)}
-                >
-                  Next
-                </button>
-              </div>
-            </div>
+            <PaginationBar
+              page={page}
+              pageSize={pageSize}
+              totalElements={recordsData.totalElements}
+              onPageChange={setPage}
+            />
           </>
         )}
       </div>

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { PageHeader } from '../../components/common/PageHeader';
 import { createDelivery } from '../../services/deliveryService';
 import { isNonEmpty, isNonNegativeNumber } from '../../utils/validation';
 
@@ -84,128 +85,143 @@ export function NewDeliveryPage() {
 
   return (
     <section className="page-section">
-      <div className="page-header">
-        <div>
-          <h1>New Delivery</h1>
-          <p className="muted">Delivery reference number is generated automatically by the backend.</p>
-        </div>
-        <Link to="/deliveries" className="btn btn-secondary">
-          Cancel
-        </Link>
-      </div>
+      <PageHeader
+        eyebrow="Delivery Operations"
+        title="New Delivery"
+        subtitle="Delivery reference number is generated automatically by the backend."
+        actions={
+          <Link to="/deliveries" className="btn btn-secondary">
+            Cancel
+          </Link>
+        }
+      />
 
-      <div className="card">
+      <div className="card form-card">
+        <h2>Shipment Order Details</h2>
+
         {submitError && (
-          <div className="state-box state-error" role="alert">
+          <div className="state-box state-error" role="alert" style={{ marginBottom: '12px' }}>
             <span>{submitError}</span>
           </div>
         )}
 
-        <form className="form-grid" onSubmit={handleSubmit} noValidate>
-          <div className="form-field">
-            <label htmlFor="pickup-label">Pickup Label *</label>
-            <input
-              id="pickup-label"
-              type="text"
-              placeholder="e.g. Central Warehouse"
-              value={form.pickupLabel}
-              onChange={(e) => setForm((p) => ({ ...p, pickupLabel: e.target.value }))}
-              disabled={submitting}
-            />
-            {fieldErrors['pickup.label'] && (
-              <span className="field-error">{fieldErrors['pickup.label']}</span>
-            )}
+        <form className="form-stack" onSubmit={handleSubmit} noValidate>
+          <div className="form-subsection">
+            <h3>Pickup &amp; Destination</h3>
+            <div className="form-grid">
+              <div className="form-field">
+                <label htmlFor="pickup-label">Pickup Label *</label>
+                <input
+                  id="pickup-label"
+                  type="text"
+                  placeholder="e.g. Central Warehouse"
+                  value={form.pickupLabel}
+                  onChange={(e) => setForm((p) => ({ ...p, pickupLabel: e.target.value }))}
+                  disabled={submitting}
+                />
+                {fieldErrors['pickup.label'] && (
+                  <span className="field-error">{fieldErrors['pickup.label']}</span>
+                )}
+              </div>
+
+              <div className="form-field">
+                <label htmlFor="pickup-address">Pickup Address *</label>
+                <input
+                  id="pickup-address"
+                  type="text"
+                  value={form.pickupAddress}
+                  onChange={(e) => setForm((p) => ({ ...p, pickupAddress: e.target.value }))}
+                  disabled={submitting}
+                />
+                {fieldErrors['pickup.address'] && (
+                  <span className="field-error">{fieldErrors['pickup.address']}</span>
+                )}
+              </div>
+
+              <div className="form-field">
+                <label htmlFor="dest-label">Destination Label *</label>
+                <input
+                  id="dest-label"
+                  type="text"
+                  placeholder="e.g. Customer Hub"
+                  value={form.destinationLabel}
+                  onChange={(e) => setForm((p) => ({ ...p, destinationLabel: e.target.value }))}
+                  disabled={submitting}
+                />
+                {fieldErrors['destination.label'] && (
+                  <span className="field-error">{fieldErrors['destination.label']}</span>
+                )}
+              </div>
+
+              <div className="form-field">
+                <label htmlFor="dest-address">Destination Address *</label>
+                <input
+                  id="dest-address"
+                  type="text"
+                  value={form.destinationAddress}
+                  onChange={(e) => setForm((p) => ({ ...p, destinationAddress: e.target.value }))}
+                  disabled={submitting}
+                />
+                {fieldErrors['destination.address'] && (
+                  <span className="field-error">{fieldErrors['destination.address']}</span>
+                )}
+              </div>
+            </div>
           </div>
 
-          <div className="form-field">
-            <label htmlFor="pickup-address">Pickup Address *</label>
-            <input
-              id="pickup-address"
-              type="text"
-              value={form.pickupAddress}
-              onChange={(e) => setForm((p) => ({ ...p, pickupAddress: e.target.value }))}
-              disabled={submitting}
-            />
-            {fieldErrors['pickup.address'] && (
-              <span className="field-error">{fieldErrors['pickup.address']}</span>
-            )}
-          </div>
+          <hr className="section-divider" />
 
-          <div className="form-field">
-            <label htmlFor="dest-label">Destination Label *</label>
-            <input
-              id="dest-label"
-              type="text"
-              placeholder="e.g. Customer Hub"
-              value={form.destinationLabel}
-              onChange={(e) => setForm((p) => ({ ...p, destinationLabel: e.target.value }))}
-              disabled={submitting}
-            />
-            {fieldErrors['destination.label'] && (
-              <span className="field-error">{fieldErrors['destination.label']}</span>
-            )}
-          </div>
+          <div className="form-subsection">
+            <h3>Cargo &amp; Schedule</h3>
+            <div className="form-grid">
+              <div className="form-field">
+                <label htmlFor="del-weight">Package Weight (kg) *</label>
+                <input
+                  id="del-weight"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={form.weightKg}
+                  onChange={(e) => setForm((p) => ({ ...p, weightKg: e.target.value }))}
+                  disabled={submitting}
+                />
+                {fieldErrors.weightKg && <span className="field-error">{fieldErrors.weightKg}</span>}
+              </div>
 
-          <div className="form-field">
-            <label htmlFor="dest-address">Destination Address *</label>
-            <input
-              id="dest-address"
-              type="text"
-              value={form.destinationAddress}
-              onChange={(e) => setForm((p) => ({ ...p, destinationAddress: e.target.value }))}
-              disabled={submitting}
-            />
-            {fieldErrors['destination.address'] && (
-              <span className="field-error">{fieldErrors['destination.address']}</span>
-            )}
-          </div>
+              <div className="form-field">
+                <label htmlFor="del-scheduled">Scheduled Date &amp; Time *</label>
+                <input
+                  id="del-scheduled"
+                  type="datetime-local"
+                  value={form.scheduledAtLocal}
+                  onChange={(e) => setForm((p) => ({ ...p, scheduledAtLocal: e.target.value }))}
+                  disabled={submitting}
+                />
+                {fieldErrors.scheduledAt && (
+                  <span className="field-error">{fieldErrors.scheduledAt}</span>
+                )}
+              </div>
 
-          <div className="form-field">
-            <label htmlFor="del-weight">Package Weight (kg) *</label>
-            <input
-              id="del-weight"
-              type="number"
-              step="0.01"
-              min="0"
-              value={form.weightKg}
-              onChange={(e) => setForm((p) => ({ ...p, weightKg: e.target.value }))}
-              disabled={submitting}
-            />
-            {fieldErrors.weightKg && <span className="field-error">{fieldErrors.weightKg}</span>}
-          </div>
+              <div className="form-field status-full">
+                <label htmlFor="del-desc">Package Description *</label>
+                <input
+                  id="del-desc"
+                  type="text"
+                  value={form.packageDescription}
+                  onChange={(e) => setForm((p) => ({ ...p, packageDescription: e.target.value }))}
+                  disabled={submitting}
+                />
+                {fieldErrors.packageDescription && (
+                  <span className="field-error">{fieldErrors.packageDescription}</span>
+                )}
+              </div>
 
-          <div className="form-field">
-            <label htmlFor="del-scheduled">Scheduled Date &amp; Time *</label>
-            <input
-              id="del-scheduled"
-              type="datetime-local"
-              value={form.scheduledAtLocal}
-              onChange={(e) => setForm((p) => ({ ...p, scheduledAtLocal: e.target.value }))}
-              disabled={submitting}
-            />
-            {fieldErrors.scheduledAt && (
-              <span className="field-error">{fieldErrors.scheduledAt}</span>
-            )}
-          </div>
-
-          <div className="form-field status-full">
-            <label htmlFor="del-desc">Package Description *</label>
-            <input
-              id="del-desc"
-              type="text"
-              value={form.packageDescription}
-              onChange={(e) => setForm((p) => ({ ...p, packageDescription: e.target.value }))}
-              disabled={submitting}
-            />
-            {fieldErrors.packageDescription && (
-              <span className="field-error">{fieldErrors.packageDescription}</span>
-            )}
-          </div>
-
-          <div className="form-actions">
-            <button type="submit" className="btn btn-primary" disabled={submitting}>
-              {submitting ? 'Creating...' : 'Create Delivery'}
-            </button>
+              <div className="form-actions">
+                <button type="submit" className="btn btn-primary" disabled={submitting}>
+                  {submitting ? 'Creating...' : 'Create Delivery'}
+                </button>
+              </div>
+            </div>
           </div>
         </form>
       </div>

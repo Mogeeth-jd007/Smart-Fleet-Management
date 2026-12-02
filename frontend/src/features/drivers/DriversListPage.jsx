@@ -3,6 +3,9 @@ import { Link } from 'react-router-dom';
 import { EmptyState } from '../../components/common/EmptyState';
 import { ErrorState } from '../../components/common/ErrorState';
 import { LoadingState } from '../../components/common/LoadingState';
+import { PageHeader } from '../../components/common/PageHeader';
+import { PaginationBar } from '../../components/common/PaginationBar';
+import { StatusBadge } from '../../components/common/StatusBadge';
 import { deactivateDriver, listDrivers } from '../../services/driverService';
 
 export function DriversListPage() {
@@ -66,27 +69,26 @@ export function DriversListPage() {
 
   function renderAvailability(driver) {
     if (!driver.active) {
-      return <span className="pill status-pill-inactive">Inactive</span>;
+      return <StatusBadge status="INACTIVE" label="Inactive" />;
     }
     if (driver.licenceExpired) {
-      return <span className="pill status-pill-under_maintenance">Licence Expired</span>;
+      return <StatusBadge status="LICENCE_EXPIRED" label="Licence Expired" />;
     }
-    return <span className="pill status-pill-available">Active / Eligible</span>;
+    return <StatusBadge status="AVAILABLE" label="Active / Eligible" />;
   }
-
-  const totalPages = Math.max(1, Math.ceil(data.totalElements / pageSize));
 
   return (
     <section className="page-section">
-      <div className="page-header">
-        <div>
-          <h1>Drivers</h1>
-          <p className="muted">Manage driver contacts, licence validity, and assignment eligibility.</p>
-        </div>
-        <Link to="/drivers/new" className="btn btn-primary">
-          Add Driver
-        </Link>
-      </div>
+      <PageHeader
+        eyebrow="Fleet Assets"
+        title="Drivers"
+        subtitle="Manage driver contact records, driving licence validity, and assignment eligibility."
+        actions={
+          <Link to="/drivers/new" className="btn btn-primary">
+            Add Driver
+          </Link>
+        }
+      />
 
       <div className="card">
         <form className="filter-bar" onSubmit={(e) => e.preventDefault()}>
@@ -122,14 +124,18 @@ export function DriversListPage() {
 
           <div className="filter-actions">
             <button type="button" className="btn btn-secondary" onClick={handleResetFilters}>
-              Clear
+              Clear Filters
             </button>
           </div>
         </form>
       </div>
 
       <div className="card">
-        <h2>Driver Directory ({data.totalElements})</h2>
+        <div className="section-header-inline">
+          <h2>Driver Directory</h2>
+          <span className="muted tabular-nums">{data.totalElements} drivers</span>
+        </div>
+
         {loading && <LoadingState message="Loading drivers..." />}
         {!loading && error && (
           <ErrorState title="Unable to load drivers" message={error} onRetry={loadDrivers} />
@@ -162,9 +168,9 @@ export function DriversListPage() {
                           {driver.fullName}
                         </Link>
                       </td>
-                      <td>{driver.phone}</td>
-                      <td>{driver.licenceNumber}</td>
-                      <td>{driver.licenceExpiryDate}</td>
+                      <td className="tabular-nums">{driver.phone}</td>
+                      <td className="mono-code">{driver.licenceNumber}</td>
+                      <td className="tabular-nums">{driver.licenceExpiryDate}</td>
                       <td>{renderAvailability(driver)}</td>
                       <td>
                         <div className="row-actions">
@@ -181,7 +187,7 @@ export function DriversListPage() {
                           )}
                           <button
                             type="button"
-                            className="btn btn-secondary btn-sm"
+                            className="btn btn-danger btn-sm"
                             disabled={!driver.active || actionBusyId === driver.id}
                             onClick={() => handleDeactivate(driver)}
                           >
@@ -195,29 +201,12 @@ export function DriversListPage() {
               </table>
             </div>
 
-            <div className="pagination-bar">
-              <span className="muted">
-                Page {page + 1} of {totalPages}
-              </span>
-              <div className="row-actions">
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  disabled={page === 0}
-                  onClick={() => setPage((p) => Math.max(0, p - 1))}
-                >
-                  Previous
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  disabled={page + 1 >= totalPages}
-                  onClick={() => setPage((p) => p + 1)}
-                >
-                  Next
-                </button>
-              </div>
-            </div>
+            <PaginationBar
+              page={page}
+              pageSize={pageSize}
+              totalElements={data.totalElements}
+              onPageChange={setPage}
+            />
           </>
         )}
       </div>

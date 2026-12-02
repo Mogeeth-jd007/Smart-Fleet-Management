@@ -69,10 +69,19 @@ export function LoginPage() {
   return (
     <div className="auth-page">
       <div className="auth-card">
-        <div className="auth-header">
-          <h1>Smart Fleet MVP</h1>
-          <p className="muted">Sign in with your Administrator or Fleet Manager account.</p>
+        <div className="auth-brand">
+          <span className="brand-mark" aria-hidden="true">
+            SF
+          </span>
+          <div className="auth-header">
+            <span className="auth-eyebrow">Fleet Command Center</span>
+            <h1>Operator Sign In</h1>
+          </div>
         </div>
+
+        <p className="muted auth-subtitle">
+          Sign in with your Administrator or Fleet Manager account.
+        </p>
 
         {submitError && (
           <div className="state-box state-error" role="alert">
@@ -82,11 +91,12 @@ export function LoginPage() {
 
         <form className="form-stack" onSubmit={handleSubmit} noValidate>
           <div className="form-field">
-            <label htmlFor="login-email">Email</label>
+            <label htmlFor="login-email">Email Address</label>
             <input
               id="login-email"
               type="email"
               autoComplete="email"
+              placeholder="operator@fleet.local"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               disabled={submitting}
@@ -101,6 +111,7 @@ export function LoginPage() {
               id="login-password"
               type="password"
               autoComplete="current-password"
+              placeholder="Enter password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               disabled={submitting}
@@ -109,7 +120,7 @@ export function LoginPage() {
             {fieldErrors.password && <span className="field-error">{fieldErrors.password}</span>}
           </div>
 
-          <button type="submit" className="btn btn-primary btn-full" disabled={submitting}>
+          <button type="submit" className="btn btn-primary btn-full auth-submit-btn" disabled={submitting}>
             {submitting ? 'Signing in...' : 'Sign In'}
           </button>
         </form>

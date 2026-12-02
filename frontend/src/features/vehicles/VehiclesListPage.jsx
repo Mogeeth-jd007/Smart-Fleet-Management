@@ -3,6 +3,9 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { EmptyState } from '../../components/common/EmptyState';
 import { ErrorState } from '../../components/common/ErrorState';
 import { LoadingState } from '../../components/common/LoadingState';
+import { PageHeader } from '../../components/common/PageHeader';
+import { PaginationBar } from '../../components/common/PaginationBar';
+import { StatusBadge } from '../../components/common/StatusBadge';
 import { deactivateVehicle, listVehicles } from '../../services/vehicleService';
 
 const STATUS_OPTIONS = [
@@ -90,19 +93,18 @@ export function VehiclesListPage() {
     }
   }
 
-  const totalPages = Math.max(1, Math.ceil(data.totalElements / pageSize));
-
   return (
     <section className="page-section">
-      <div className="page-header">
-        <div>
-          <h1>Vehicles</h1>
-          <p className="muted">Manage fleet vehicles, capacities, odometer readings, and availability.</p>
-        </div>
-        <Link to="/vehicles/new" className="btn btn-primary">
-          Add Vehicle
-        </Link>
-      </div>
+      <PageHeader
+        eyebrow="Fleet Assets"
+        title="Vehicles"
+        subtitle="Manage fleet vehicles, payload capacities, odometer readings, and operational readiness."
+        actions={
+          <Link to="/vehicles/new" className="btn btn-primary">
+            Add Vehicle
+          </Link>
+        }
+      />
 
       <div className="card">
         <form className="filter-bar" onSubmit={handleFilterSubmit}>
@@ -160,14 +162,18 @@ export function VehiclesListPage() {
 
           <div className="filter-actions">
             <button type="button" className="btn btn-secondary" onClick={handleResetFilters}>
-              Clear
+              Clear Filters
             </button>
           </div>
         </form>
       </div>
 
       <div className="card">
-        <h2>Vehicle Register ({data.totalElements})</h2>
+        <div className="section-header-inline">
+          <h2>Vehicle Register</h2>
+          <span className="muted tabular-nums">{data.totalElements} vehicles</span>
+        </div>
+
         {loading && <LoadingState message="Loading vehicles..." />}
         {!loading && error && (
           <ErrorState title="Unable to load vehicles" message={error} onRetry={loadVehicles} />
@@ -187,8 +193,8 @@ export function VehiclesListPage() {
                     <th>Registration</th>
                     <th>Type</th>
                     <th>Make / Model</th>
-                    <th>Capacity (kg)</th>
-                    <th>Odometer (km)</th>
+                    <th className="num-col">Capacity (kg)</th>
+                    <th className="num-col">Odometer (km)</th>
                     <th>Status</th>
                     <th>Actions</th>
                   </tr>
@@ -197,7 +203,7 @@ export function VehiclesListPage() {
                   {data.items.map((vehicle) => (
                     <tr key={vehicle.id}>
                       <td>
-                        <Link to={`/vehicles/${vehicle.id}`} className="table-link">
+                        <Link to={`/vehicles/${vehicle.id}`} className="table-link mono-reg">
                           {vehicle.registrationNumber}
                         </Link>
                       </td>
@@ -205,12 +211,10 @@ export function VehiclesListPage() {
                       <td>
                         {vehicle.make} {vehicle.model}
                       </td>
-                      <td>{vehicle.capacityKg}</td>
-                      <td>{vehicle.currentOdometerKm}</td>
+                      <td className="num-col tabular-nums">{vehicle.capacityKg}</td>
+                      <td className="num-col tabular-nums">{vehicle.currentOdometerKm}</td>
                       <td>
-                        <span className={`pill status-pill-${vehicle.status.toLowerCase()}`}>
-                          {vehicle.status}
-                        </span>
+                        <StatusBadge status={vehicle.status} />
                       </td>
                       <td>
                         <div className="row-actions">
@@ -227,7 +231,7 @@ export function VehiclesListPage() {
                           )}
                           <button
                             type="button"
-                            className="btn btn-secondary btn-sm"
+                            className="btn btn-danger btn-sm"
                             disabled={
                               !vehicle.active ||
                               vehicle.status === 'ON_DELIVERY' ||
@@ -245,29 +249,12 @@ export function VehiclesListPage() {
               </table>
             </div>
 
-            <div className="pagination-bar">
-              <span className="muted">
-                Page {page + 1} of {totalPages}
-              </span>
-              <div className="row-actions">
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  disabled={page === 0}
-                  onClick={() => setPage((p) => Math.max(0, p - 1))}
-                >
-                  Previous
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  disabled={page + 1 >= totalPages}
-                  onClick={() => setPage((p) => p + 1)}
-                >
-                  Next
-                </button>
-              </div>
-            </div>
+            <PaginationBar
+              page={page}
+              pageSize={pageSize}
+              totalElements={data.totalElements}
+              onPageChange={setPage}
+            />
           </>
         )}
       </div>

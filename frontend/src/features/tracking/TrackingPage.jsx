@@ -3,6 +3,10 @@ import { EmptyState } from '../../components/common/EmptyState';
 import { ErrorState } from '../../components/common/ErrorState';
 import { LeafletMap } from '../../components/common/LeafletMap';
 import { LoadingState } from '../../components/common/LoadingState';
+import { NavIcon } from '../../components/common/NavIcon';
+import { PageHeader } from '../../components/common/PageHeader';
+import { PaginationBar } from '../../components/common/PaginationBar';
+import { StatusBadge } from '../../components/common/StatusBadge';
 import {
   fetchLatestLocations,
   fetchVehicleLocationHistory,
@@ -17,9 +21,9 @@ const STATUS_LABELS = {
 };
 
 const STATUS_COLORS = {
-  MOVING: '#16a34a',
-  STOPPED: '#2563eb',
-  NO_RECENT_UPDATE: '#94a3b8',
+  MOVING: '#3fb950',
+  STOPPED: '#58a6ff',
+  NO_RECENT_UPDATE: '#8b949e',
 };
 
 const DEFAULT_POLL_MS = Number(import.meta.env.VITE_TRACKING_POLL_MS || 10000);
@@ -115,7 +119,7 @@ export function TrackingPage() {
           lat: v.latitude,
           lng: v.longitude,
           selected: v.vehicleId === selectedVehicleId,
-          color: STATUS_COLORS[v.trackingStatus] || '#2563eb',
+          color: STATUS_COLORS[v.trackingStatus] || '#58a6ff',
           tooltipText: `${v.registrationNumber} — ${STATUS_LABELS[v.trackingStatus] || v.trackingStatus}`,
           popupText: `<strong>${v.registrationNumber}</strong><br/>Status: ${
             STATUS_LABELS[v.trackingStatus] || v.trackingStatus
@@ -152,45 +156,43 @@ export function TrackingPage() {
     }
   }
 
-  const totalHistoryPages = Math.max(1, Math.ceil(historyData.totalElements / 10));
-
   return (
     <section className="page-section">
-      <div className="page-header">
-        <div>
-          <h1>Vehicle Tracking (Simulated GPS MVP)</h1>
-          <p className="muted">
-            Displays simulated coordinates and update freshness. Not connected to physical GPS hardware.
-          </p>
-        </div>
-        <div className="row-actions">
-          <label className="inline-control" htmlFor="poll-select">
-            <span>Polling:</span>
-            <select
-              id="poll-select"
-              value={String(pollIntervalMs)}
-              onChange={(e) => setPollIntervalMs(Number(e.target.value))}
+      <PageHeader
+        eyebrow="Simulated Telemetry (MVP)"
+        title="Vehicle Tracking"
+        subtitle="Displays simulated coordinates and stale-location freshness. Not connected to physical GPS hardware."
+        actions={
+          <>
+            <label className="inline-control" htmlFor="poll-select">
+              <span>Polling:</span>
+              <select
+                id="poll-select"
+                value={String(pollIntervalMs)}
+                onChange={(e) => setPollIntervalMs(Number(e.target.value))}
+              >
+                <option value="5000">Every 5s</option>
+                <option value="10000">Every 10s</option>
+                <option value="30000">Every 30s</option>
+                <option value="0">Paused</option>
+              </select>
+            </label>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => {
+                loadLatest();
+                if (selectedVehicleId) {
+                  loadHistory(selectedVehicleId, historyPage);
+                }
+              }}
             >
-              <option value="5000">Every 5s</option>
-              <option value="10000">Every 10s</option>
-              <option value="30000">Every 30s</option>
-              <option value="0">Paused</option>
-            </select>
-          </label>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => {
-              loadLatest();
-              if (selectedVehicleId) {
-                loadHistory(selectedVehicleId, historyPage);
-              }
-            }}
-          >
-            Refresh Now
-          </button>
-        </div>
-      </div>
+              <NavIcon name="refresh" size={15} />
+              <span>Refresh Now</span>
+            </button>
+          </>
+        }
+      />
 
       {loading && <LoadingState message="Loading latest vehicle positions..." />}
       {!loading && error && (
@@ -208,15 +210,19 @@ export function TrackingPage() {
       {!loading && !error && vehicles.length > 0 && (
         <>
           <div className="tracking-grid">
-            <div className="card">
-              <h2>Fleet Map (Simulated Positions)</h2>
+            <div className="card tracking-map-card">
+              <div className="section-header-inline">
+                <h2>Fleet Position Map</h2>
+                <span className="sim-tag">Simulated GPS Positions</span>
+              </div>
               {mapMarkers.length === 0 ? (
                 <EmptyState
-                  title="No GPS coordinates reported yet"
-                  description="Select a vehicle and send a simulated GPS ping below to view markers on the map."
+                  title="No simulated GPS coordinates reported yet"
+                  description="Select a vehicle on the right and send a simulated GPS ping below to plot markers on the map."
                 />
               ) : (
                 <LeafletMap
+                  height="460px"
                   markers={mapMarkers}
                   onMarkerClick={(vid) => {
                     setSelectedVehicleId(vid);
@@ -227,7 +233,10 @@ export function TrackingPage() {
             </div>
 
             <div className="card">
-              <h2>Active Vehicles ({vehicles.length})</h2>
+              <div className="section-header-inline">
+                <h2>Active Units</h2>
+                <span className="muted tabular-nums">{vehicles.length} vehicles</span>
+              </div>
               <div className="vehicle-selector-list">
                 {vehicles.map((v) => {
                   const isSelected = v.vehicleId === selectedVehicleId;
@@ -243,17 +252,23 @@ export function TrackingPage() {
                         setHistoryPage(0);
                       }}
                     >
-                      <div>
-                        <strong>{v.registrationNumber}</strong>
-                        <div className="muted">
+                      <div className="vehicle-selector-meta">
+                        <strong className="mono-reg">{v.registrationNumber}</strong>
+                        <div className="muted tabular-nums">
                           {v.hasLocation
                             ? `Updated ${formatUtcToLocal(v.lastUpdatedAt)}`
-                            : 'No GPS data yet'}
+                            : 'No simulated GPS data yet'}
                         </div>
+                        {v.hasLocation && (
+                          <div className="selector-speed tabular-nums">
+                            {v.speedKph} km/h
+                          </div>
+                        )}
                       </div>
-                      <span className={`pill tracking-pill-${v.trackingStatus.toLowerCase()}`}>
-                        {STATUS_LABELS[v.trackingStatus] || v.trackingStatus}
-                      </span>
+                      <StatusBadge
+                        status={v.trackingStatus}
+                        label={STATUS_LABELS[v.trackingStatus] || v.trackingStatus}
+                      />
                     </button>
                   );
                 })}
@@ -263,33 +278,49 @@ export function TrackingPage() {
 
           {selectedVehicle && (
             <div className="card">
-              <h2>Selected Vehicle: {selectedVehicle.registrationNumber}</h2>
+              <div className="section-header-inline">
+                <h2>
+                  Telemetry Detail:{' '}
+                  <span className="mono-code">{selectedVehicle.registrationNumber}</span>
+                </h2>
+                <StatusBadge
+                  status={selectedVehicle.trackingStatus}
+                  label={
+                    STATUS_LABELS[selectedVehicle.trackingStatus] || selectedVehicle.trackingStatus
+                  }
+                />
+              </div>
+
               <dl className="status-grid">
                 <div>
-                  <dt>Tracking Status</dt>
-                  <dd>{STATUS_LABELS[selectedVehicle.trackingStatus] || selectedVehicle.trackingStatus}</dd>
+                  <dt>Speed</dt>
+                  <dd className="tabular-nums">
+                    {selectedVehicle.hasLocation ? `${selectedVehicle.speedKph} km/h` : '—'}
+                  </dd>
                 </div>
                 <div>
                   <dt>Latitude</dt>
-                  <dd>{selectedVehicle.hasLocation ? selectedVehicle.latitude : '—'}</dd>
+                  <dd className="mono-code">
+                    {selectedVehicle.hasLocation ? selectedVehicle.latitude : '—'}
+                  </dd>
                 </div>
                 <div>
                   <dt>Longitude</dt>
-                  <dd>{selectedVehicle.hasLocation ? selectedVehicle.longitude : '—'}</dd>
-                </div>
-                <div>
-                  <dt>Speed (km/h)</dt>
-                  <dd>{selectedVehicle.hasLocation ? selectedVehicle.speedKph : '—'}</dd>
+                  <dd className="mono-code">
+                    {selectedVehicle.hasLocation ? selectedVehicle.longitude : '—'}
+                  </dd>
                 </div>
                 <div>
                   <dt>Last Recorded (Local)</dt>
-                  <dd>{formatUtcToLocal(selectedVehicle.recordedAt)}</dd>
+                  <dd className="tabular-nums">{formatUtcToLocal(selectedVehicle.recordedAt)}</dd>
                 </div>
                 <div>
-                  <dt>Source / Timeout</dt>
-                  <dd>
-                    {selectedVehicle.source} (stale after {selectedVehicle.staleThresholdSeconds}s)
-                  </dd>
+                  <dt>Data Source</dt>
+                  <dd>{selectedVehicle.source || 'SIMULATED'} (MVP Simulation)</dd>
+                </div>
+                <div>
+                  <dt>Stale Threshold</dt>
+                  <dd className="tabular-nums">{selectedVehicle.staleThresholdSeconds}s</dd>
                 </div>
               </dl>
 
@@ -297,7 +328,7 @@ export function TrackingPage() {
 
               <h3>Send Simulated GPS Update</h3>
               {pingError && (
-                <div className="state-box state-error" role="alert">
+                <div className="state-box state-error" role="alert" style={{ marginBottom: '12px' }}>
                   <span>{pingError}</span>
                 </div>
               )}
@@ -308,6 +339,7 @@ export function TrackingPage() {
                     id="ping-lat"
                     type="number"
                     step="0.000001"
+                    className="mono-code"
                     value={pingLat}
                     onChange={(e) => setPingLat(e.target.value)}
                     disabled={pingSubmitting}
@@ -319,6 +351,7 @@ export function TrackingPage() {
                     id="ping-lng"
                     type="number"
                     step="0.000001"
+                    className="mono-code"
                     value={pingLng}
                     onChange={(e) => setPingLng(e.target.value)}
                     disabled={pingSubmitting}
@@ -345,7 +378,11 @@ export function TrackingPage() {
 
               <hr className="section-divider" />
 
-              <h3>Recent Location History ({historyData.totalElements})</h3>
+              <div className="section-header-inline">
+                <h3>Location History</h3>
+                <span className="muted tabular-nums">{historyData.totalElements} pings</span>
+              </div>
+
               {historyLoading && <LoadingState message="Loading location history..." />}
               {!historyLoading && historyError && (
                 <ErrorState
@@ -367,48 +404,33 @@ export function TrackingPage() {
                       <thead>
                         <tr>
                           <th>Recorded At (Local)</th>
-                          <th>Latitude</th>
-                          <th>Longitude</th>
-                          <th>Speed (km/h)</th>
+                          <th className="num-col">Latitude</th>
+                          <th className="num-col">Longitude</th>
+                          <th className="num-col">Speed (km/h)</th>
                           <th>Source</th>
                         </tr>
                       </thead>
                       <tbody>
                         {historyData.items.map((item) => (
                           <tr key={item.id}>
-                            <td>{formatUtcToLocal(item.recordedAt)}</td>
-                            <td>{item.latitude}</td>
-                            <td>{item.longitude}</td>
-                            <td>{item.speedKph}</td>
-                            <td>{item.source}</td>
+                            <td className="tabular-nums">{formatUtcToLocal(item.recordedAt)}</td>
+                            <td className="num-col mono-code">{item.latitude}</td>
+                            <td className="num-col mono-code">{item.longitude}</td>
+                            <td className="num-col tabular-nums">{item.speedKph}</td>
+                            <td>
+                              <StatusBadge status="NEUTRAL" label={item.source} showDot={false} />
+                            </td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
                   </div>
-                  <div className="pagination-bar">
-                    <span className="muted">
-                      Page {historyPage + 1} of {totalHistoryPages}
-                    </span>
-                    <div className="row-actions">
-                      <button
-                        type="button"
-                        className="btn btn-secondary btn-sm"
-                        disabled={historyPage === 0}
-                        onClick={() => setHistoryPage((p) => Math.max(0, p - 1))}
-                      >
-                        Previous
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-secondary btn-sm"
-                        disabled={historyPage + 1 >= totalHistoryPages}
-                        onClick={() => setHistoryPage((p) => p + 1)}
-                      >
-                        Next
-                      </button>
-                    </div>
-                  </div>
+                  <PaginationBar
+                    page={historyPage}
+                    pageSize={10}
+                    totalElements={historyData.totalElements}
+                    onPageChange={setHistoryPage}
+                  />
                 </>
               )}
             </div>

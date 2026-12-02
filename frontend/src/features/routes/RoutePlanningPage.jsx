@@ -4,6 +4,8 @@ import { EmptyState } from '../../components/common/EmptyState';
 import { ErrorState } from '../../components/common/ErrorState';
 import { LeafletMap } from '../../components/common/LeafletMap';
 import { LoadingState } from '../../components/common/LoadingState';
+import { PageHeader } from '../../components/common/PageHeader';
+import { StatusBadge } from '../../components/common/StatusBadge';
 import { getDelivery, listDeliveries } from '../../services/deliveryService';
 import {
   getRoutePlanByDelivery,
@@ -241,7 +243,11 @@ export function RoutePlanningPage() {
 
   const activeMapData = useMemo(() => {
     const sourcePlan = proposal
-      ? { origin: proposal.origin, stops: proposal.optimizedStopOrder, hasCoords: proposal.coordinatesAvailable }
+      ? {
+          origin: proposal.origin,
+          stops: proposal.optimizedStopOrder,
+          hasCoords: proposal.coordinatesAvailable,
+        }
       : savedPlan
         ? {
             origin: savedPlan.origin,
@@ -261,7 +267,7 @@ export function RoutePlanningPage() {
         id: 'origin',
         lat: sourcePlan.origin.latitude,
         lng: sourcePlan.origin.longitude,
-        color: '#16a34a',
+        color: '#3fb950',
         selected: true,
         tooltipText: `Origin: ${sourcePlan.origin.label}`,
         popupText: `<strong>Origin: ${sourcePlan.origin.label}</strong><br/>${sourcePlan.origin.address}`,
@@ -270,7 +276,7 @@ export function RoutePlanningPage() {
         id: s.stopId || `stop-${idx + 1}`,
         lat: s.latitude,
         lng: s.longitude,
-        color: '#2563eb',
+        color: '#58a6ff',
         tooltipText: `Stop ${idx + 1}: ${s.label}`,
         popupText: `<strong>Stop ${idx + 1}: ${s.label}</strong><br/>${s.address}`,
       })),
@@ -302,19 +308,21 @@ export function RoutePlanningPage() {
 
   return (
     <section className="page-section">
-      <div className="page-header">
-        <div>
-          <h1>Route Planning &amp; Stop Ordering (MVP)</h1>
-          <p className="muted">
-            Single-vehicle multi-stop ordering using a nearest-neighbour + 2-opt heuristic on straight-line (Haversine) distances. Not a traffic-aware or road-routing optimizer.
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Routing Workspace (MVP)"
+        title="Route Planning & Stop Ordering"
+        subtitle="Single-vehicle multi-stop ordering using a nearest-neighbour + 2-opt heuristic on straight-line (Haversine) distances. Not a traffic-aware or road-routing optimizer."
+        actions={<span className="sim-tag">Haversine Straight-Line</span>}
+      />
 
       {actionError && <ErrorState title="Route planning error" message={actionError} />}
 
       <div className="card">
-        <h2>Route Inputs</h2>
+        <div className="section-header-inline">
+          <h2>Route Configuration</h2>
+          <span className="muted tabular-nums">{stops.length} stops configured</span>
+        </div>
+
         <form className="form-stack" onSubmit={handleOptimize} noValidate>
           <div className="form-grid">
             <div className="form-field">
@@ -361,146 +369,161 @@ export function RoutePlanningPage() {
             </div>
           </div>
 
-          <h3>Origin</h3>
-          {fieldErrors.origin && <span className="field-error">{fieldErrors.origin}</span>}
-          <div className="form-grid">
-            <div className="form-field">
-              <label htmlFor="origin-label">Origin Label *</label>
-              <input
-                id="origin-label"
-                type="text"
-                placeholder="e.g. Chennai Depot"
-                value={origin.label}
-                onChange={(e) => setOrigin((p) => ({ ...p, label: e.target.value }))}
-              />
-              {fieldErrors['origin.label'] && (
-                <span className="field-error">{fieldErrors['origin.label']}</span>
-              )}
-            </div>
-            <div className="form-field">
-              <label htmlFor="origin-addr">Origin Address *</label>
-              <input
-                id="origin-addr"
-                type="text"
-                value={origin.address}
-                onChange={(e) => setOrigin((p) => ({ ...p, address: e.target.value }))}
-              />
-              {fieldErrors['origin.address'] && (
-                <span className="field-error">{fieldErrors['origin.address']}</span>
-              )}
-            </div>
-            <div className="form-field">
-              <label htmlFor="origin-lat">Latitude (optional)</label>
-              <input
-                id="origin-lat"
-                type="number"
-                step="0.000001"
-                placeholder="e.g. 13.0827"
-                value={origin.latitude}
-                onChange={(e) => setOrigin((p) => ({ ...p, latitude: e.target.value }))}
-              />
-            </div>
-            <div className="form-field">
-              <label htmlFor="origin-lng">Longitude (optional)</label>
-              <input
-                id="origin-lng"
-                type="number"
-                step="0.000001"
-                placeholder="e.g. 80.2707"
-                value={origin.longitude}
-                onChange={(e) => setOrigin((p) => ({ ...p, longitude: e.target.value }))}
-              />
+          <hr className="section-divider" />
+
+          <div className="form-subsection">
+            <h3>Origin Point</h3>
+            {fieldErrors.origin && <span className="field-error">{fieldErrors.origin}</span>}
+            <div className="form-grid">
+              <div className="form-field">
+                <label htmlFor="origin-label">Origin Label *</label>
+                <input
+                  id="origin-label"
+                  type="text"
+                  placeholder="e.g. Chennai Depot"
+                  value={origin.label}
+                  onChange={(e) => setOrigin((p) => ({ ...p, label: e.target.value }))}
+                />
+                {fieldErrors['origin.label'] && (
+                  <span className="field-error">{fieldErrors['origin.label']}</span>
+                )}
+              </div>
+              <div className="form-field">
+                <label htmlFor="origin-addr">Origin Address *</label>
+                <input
+                  id="origin-addr"
+                  type="text"
+                  value={origin.address}
+                  onChange={(e) => setOrigin((p) => ({ ...p, address: e.target.value }))}
+                />
+                {fieldErrors['origin.address'] && (
+                  <span className="field-error">{fieldErrors['origin.address']}</span>
+                )}
+              </div>
+              <div className="form-field">
+                <label htmlFor="origin-lat">Latitude (optional)</label>
+                <input
+                  id="origin-lat"
+                  type="number"
+                  step="0.000001"
+                  className="mono-code"
+                  placeholder="e.g. 13.0827"
+                  value={origin.latitude}
+                  onChange={(e) => setOrigin((p) => ({ ...p, latitude: e.target.value }))}
+                />
+              </div>
+              <div className="form-field">
+                <label htmlFor="origin-lng">Longitude (optional)</label>
+                <input
+                  id="origin-lng"
+                  type="number"
+                  step="0.000001"
+                  className="mono-code"
+                  placeholder="e.g. 80.2707"
+                  value={origin.longitude}
+                  onChange={(e) => setOrigin((p) => ({ ...p, longitude: e.target.value }))}
+                />
+              </div>
             </div>
           </div>
 
+          <hr className="section-divider" />
+
           <div className="section-header-inline">
-            <h3>Stops ({stops.length})</h3>
+            <h3>Destination Stops ({stops.length})</h3>
             <button type="button" className="btn btn-secondary btn-sm" onClick={handleAddStop}>
               + Add Stop
             </button>
           </div>
           {fieldErrors.stops && <span className="field-error">{fieldErrors.stops}</span>}
 
-          {stops.map((stop, idx) => (
-            <div key={stop.stopId} className="stop-card">
-              <div className="section-header-inline">
-                <strong>Stop #{idx + 1}</strong>
-                <div className="row-actions">
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    disabled={idx === 0}
-                    onClick={() => handleMoveStop(idx, -1)}
-                  >
-                    Up
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    disabled={idx === stops.length - 1}
-                    onClick={() => handleMoveStop(idx, 1)}
-                  >
-                    Down
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    disabled={stops.length <= 1}
-                    onClick={() => handleRemoveStop(idx)}
-                  >
-                    Remove
-                  </button>
+          <div className="stops-stack">
+            {stops.map((stop, idx) => (
+              <div key={stop.stopId} className="stop-card">
+                <div className="section-header-inline">
+                  <div className="stop-title-row">
+                    <span className="stop-index-chip tabular-nums">#{idx + 1}</span>
+                    <strong>Stop {idx + 1}</strong>
+                  </div>
+                  <div className="row-actions">
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      disabled={idx === 0}
+                      onClick={() => handleMoveStop(idx, -1)}
+                    >
+                      Up
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      disabled={idx === stops.length - 1}
+                      onClick={() => handleMoveStop(idx, 1)}
+                    >
+                      Down
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-danger btn-sm"
+                      disabled={stops.length <= 1}
+                      onClick={() => handleRemoveStop(idx)}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </div>
+                {fieldErrors[`stops[${idx}]`] && (
+                  <span className="field-error">{fieldErrors[`stops[${idx}]`]}</span>
+                )}
+                <div className="form-grid">
+                  <div className="form-field">
+                    <label>Stop Label *</label>
+                    <input
+                      type="text"
+                      value={stop.label}
+                      onChange={(e) => handleStopChange(idx, 'label', e.target.value)}
+                    />
+                    {fieldErrors[`stops[${idx}].label`] && (
+                      <span className="field-error">{fieldErrors[`stops[${idx}].label`]}</span>
+                    )}
+                  </div>
+                  <div className="form-field">
+                    <label>Stop Address *</label>
+                    <input
+                      type="text"
+                      value={stop.address}
+                      onChange={(e) => handleStopChange(idx, 'address', e.target.value)}
+                    />
+                    {fieldErrors[`stops[${idx}].address`] && (
+                      <span className="field-error">{fieldErrors[`stops[${idx}].address`]}</span>
+                    )}
+                  </div>
+                  <div className="form-field">
+                    <label>Latitude (optional)</label>
+                    <input
+                      type="number"
+                      step="0.000001"
+                      className="mono-code"
+                      value={stop.latitude}
+                      onChange={(e) => handleStopChange(idx, 'latitude', e.target.value)}
+                    />
+                  </div>
+                  <div className="form-field">
+                    <label>Longitude (optional)</label>
+                    <input
+                      type="number"
+                      step="0.000001"
+                      className="mono-code"
+                      value={stop.longitude}
+                      onChange={(e) => handleStopChange(idx, 'longitude', e.target.value)}
+                    />
+                  </div>
                 </div>
               </div>
-              {fieldErrors[`stops[${idx}]`] && (
-                <span className="field-error">{fieldErrors[`stops[${idx}]`]}</span>
-              )}
-              <div className="form-grid">
-                <div className="form-field">
-                  <label>Stop Label *</label>
-                  <input
-                    type="text"
-                    value={stop.label}
-                    onChange={(e) => handleStopChange(idx, 'label', e.target.value)}
-                  />
-                  {fieldErrors[`stops[${idx}].label`] && (
-                    <span className="field-error">{fieldErrors[`stops[${idx}].label`]}</span>
-                  )}
-                </div>
-                <div className="form-field">
-                  <label>Stop Address *</label>
-                  <input
-                    type="text"
-                    value={stop.address}
-                    onChange={(e) => handleStopChange(idx, 'address', e.target.value)}
-                  />
-                  {fieldErrors[`stops[${idx}].address`] && (
-                    <span className="field-error">{fieldErrors[`stops[${idx}].address`]}</span>
-                  )}
-                </div>
-                <div className="form-field">
-                  <label>Latitude (optional)</label>
-                  <input
-                    type="number"
-                    step="0.000001"
-                    value={stop.latitude}
-                    onChange={(e) => handleStopChange(idx, 'latitude', e.target.value)}
-                  />
-                </div>
-                <div className="form-field">
-                  <label>Longitude (optional)</label>
-                  <input
-                    type="number"
-                    step="0.000001"
-                    value={stop.longitude}
-                    onChange={(e) => handleStopChange(idx, 'longitude', e.target.value)}
-                  />
-                </div>
-              </div>
-            </div>
-          ))}
+            ))}
+          </div>
 
-          <div>
+          <div className="form-actions">
             <button type="submit" className="btn btn-primary" disabled={optimizing}>
               {optimizing ? 'Calculating...' : 'Calculate Proposed Order'}
             </button>
@@ -510,9 +533,9 @@ export function RoutePlanningPage() {
 
       {proposal && (
         <div className="card">
-          <div className="page-header">
+          <div className="page-header" style={{ marginBottom: '16px' }}>
             <div>
-              <h2>Proposed vs. Original Order</h2>
+              <h2 style={{ margin: '0 0 4px 0' }}>Proposed vs. Original Order</h2>
               <p className="muted">{proposal.note}</p>
             </div>
             <div className="row-actions">
@@ -535,51 +558,51 @@ export function RoutePlanningPage() {
             </div>
           </div>
 
-          <dl className="status-grid">
+          <div className="detail-stat-strip">
             <div>
-              <dt>Calculation Method</dt>
-              <dd>{proposal.calculationMethod}</dd>
+              <span className="kpi-label">Calculation Method</span>
+              <strong>{proposal.calculationMethod}</strong>
             </div>
             <div>
-              <dt>Distance Type</dt>
-              <dd>{proposal.distanceType}</dd>
+              <span className="kpi-label">Distance Type</span>
+              <strong>{proposal.distanceType}</strong>
             </div>
             <div>
-              <dt>Original Straight-Line Estimate</dt>
-              <dd>
+              <span className="kpi-label">Original Straight-Line Estimate</span>
+              <strong className="tabular-nums">
                 {proposal.originalEstimatedDistanceKm !== null
                   ? `${proposal.originalEstimatedDistanceKm} km`
-                  : 'Unavailable (missing coordinates)'}
-              </dd>
+                  : 'Unavailable (missing coords)'}
+              </strong>
             </div>
             <div>
-              <dt>Proposed Straight-Line Estimate</dt>
-              <dd>
+              <span className="kpi-label">Proposed Straight-Line Estimate</span>
+              <strong className="tabular-nums" style={{ color: 'var(--accent-primary)' }}>
                 {proposal.estimatedDistanceKm !== null
                   ? `${proposal.estimatedDistanceKm} km`
-                  : 'Unavailable (missing coordinates)'}
-              </dd>
+                  : 'Unavailable (missing coords)'}
+              </strong>
             </div>
-          </dl>
+          </div>
 
           <div className="comparison-grid">
-            <div>
+            <div className="comparison-panel">
               <h3>Original Order</h3>
               <ol className="stop-list">
                 {proposal.originalStops.map((s) => (
                   <li key={s.stopId}>
-                    <strong>{s.label}</strong> — {s.address}
+                    <strong>{s.label}</strong> — <span className="muted">{s.address}</span>
                   </li>
                 ))}
               </ol>
             </div>
-            <div>
+            <div className="comparison-panel comparison-panel-proposed">
               <h3>Proposed Order</h3>
               <ol className="stop-list">
                 {proposal.optimizedStopOrder.map((s) => (
                   <li key={s.stopId}>
-                    <strong>{s.label}</strong> — {s.address}{' '}
-                    <span className="muted">(was #{s.originalOrder})</span>
+                    <strong>{s.label}</strong> — <span className="muted">{s.address}</span>{' '}
+                    <span className="stop-was-tag tabular-nums">(was #{s.originalOrder})</span>
                   </li>
                 ))}
               </ol>
@@ -590,35 +613,49 @@ export function RoutePlanningPage() {
 
       {(proposal || savedPlan) && (
         <div className="card">
-          <h2>Route Map Preview</h2>
+          <div className="section-header-inline">
+            <h2>Route Map Preview</h2>
+            <span className="muted">Straight-line stop sequence</span>
+          </div>
           {activeMapData.markers.length === 0 ? (
             <EmptyState
               title="Map preview unavailable"
               description="Provide latitude and longitude on the origin and all stops to visualize the straight-line route on the map. Road-routing geometry is not included in the MVP."
             />
           ) : (
-            <LeafletMap markers={activeMapData.markers} polyline={activeMapData.polyline} />
+            <LeafletMap
+              height="420px"
+              markers={activeMapData.markers}
+              polyline={activeMapData.polyline}
+            />
           )}
         </div>
       )}
 
       {savedPlan && (
         <div className="card">
-          <h2>Saved Route Plan #{savedPlan.id}</h2>
+          <div className="section-header-inline">
+            <h2>
+              Saved Route Plan <span className="mono-code">#{savedPlan.id}</span>
+            </h2>
+            <StatusBadge status="AVAILABLE" label="Saved" />
+          </div>
           <dl className="status-grid">
             <div>
               <dt>Vehicle</dt>
-              <dd>{savedPlan.vehicleRegistrationNumber || `Vehicle #${savedPlan.vehicleId}`}</dd>
+              <dd className="mono-code">
+                {savedPlan.vehicleRegistrationNumber || `Vehicle #${savedPlan.vehicleId}`}
+              </dd>
             </div>
             <div>
               <dt>Linked Delivery</dt>
               <dd>
                 {savedPlan.deliveryId ? (
-                  <Link to={`/deliveries/${savedPlan.deliveryId}`} className="table-link">
+                  <Link to={`/deliveries/${savedPlan.deliveryId}`} className="table-link mono-code">
                     Delivery #{savedPlan.deliveryId}
                   </Link>
                 ) : (
-                  'Standalone'
+                  <span className="muted">Standalone</span>
                 )}
               </dd>
             </div>
@@ -630,7 +667,7 @@ export function RoutePlanningPage() {
             </div>
             <div>
               <dt>Estimated Distance</dt>
-              <dd>
+              <dd className="tabular-nums">
                 {savedPlan.estimatedDistanceKm !== null
                   ? `${savedPlan.estimatedDistanceKm} km (straight-line)`
                   : 'Unavailable'}
@@ -638,13 +675,15 @@ export function RoutePlanningPage() {
             </div>
             <div>
               <dt>Saved At (Local)</dt>
-              <dd>{formatUtcToLocal(savedPlan.createdAt)}</dd>
+              <dd className="tabular-nums">{formatUtcToLocal(savedPlan.createdAt)}</dd>
             </div>
           </dl>
+          <hr className="section-divider" />
+          <h3>Saved Stop Sequence</h3>
           <ol className="stop-list">
             {savedPlan.stops.map((s) => (
               <li key={s.stopId}>
-                <strong>{s.label}</strong> — {s.address}
+                <strong>{s.label}</strong> — <span className="muted">{s.address}</span>
               </li>
             ))}
           </ol>

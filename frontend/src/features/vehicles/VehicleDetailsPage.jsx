@@ -3,6 +3,8 @@ import { Link, useParams } from 'react-router-dom';
 import { EmptyState } from '../../components/common/EmptyState';
 import { ErrorState } from '../../components/common/ErrorState';
 import { LoadingState } from '../../components/common/LoadingState';
+import { PageHeader } from '../../components/common/PageHeader';
+import { StatusBadge } from '../../components/common/StatusBadge';
 import { listDeliveries } from '../../services/deliveryService';
 import { getVehicleFuelSummary, listFuelRecords } from '../../services/fuelService';
 import {
@@ -136,9 +138,11 @@ export function VehicleDetailsPage() {
     return (
       <section className="page-section">
         <ErrorState title="Could not load vehicle" message={error} onRetry={loadVehicle} />
-        <Link to="/vehicles" className="btn btn-secondary">
-          Back to Vehicles
-        </Link>
+        <div>
+          <Link to="/vehicles" className="btn btn-secondary">
+            Back to Vehicles
+          </Link>
+        </div>
       </section>
     );
   }
@@ -153,41 +157,43 @@ export function VehicleDetailsPage() {
 
   return (
     <section className="page-section">
-      <div className="page-header">
-        <div>
-          <h1>{vehicle.registrationNumber}</h1>
-          <p className="muted">
-            {vehicle.make} {vehicle.model} ({vehicle.vehicleType})
-          </p>
-        </div>
-        <div className="row-actions">
-          <Link to="/vehicles" className="btn btn-secondary">
-            Back to List
-          </Link>
-          {vehicle.active && (
-            <Link to={`/vehicles/${vehicle.id}/edit`} className="btn btn-primary">
-              Edit Vehicle
+      <PageHeader
+        eyebrow="Vehicle Profile"
+        title={<span className="mono-code">{vehicle.registrationNumber}</span>}
+        subtitle={`${vehicle.make} ${vehicle.model} (${vehicle.vehicleType})`}
+        actions={
+          <>
+            <Link to="/vehicles" className="btn btn-secondary">
+              Back to List
             </Link>
-          )}
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled={!vehicle.active || vehicle.status === 'ON_DELIVERY' || deactivating}
-            onClick={handleDeactivate}
-          >
-            {deactivating ? 'Deactivating...' : 'Deactivate'}
-          </button>
-        </div>
-      </div>
+            {vehicle.active && (
+              <Link to={`/vehicles/${vehicle.id}/edit`} className="btn btn-primary">
+                Edit Vehicle
+              </Link>
+            )}
+            <button
+              type="button"
+              className="btn btn-danger"
+              disabled={!vehicle.active || vehicle.status === 'ON_DELIVERY' || deactivating}
+              onClick={handleDeactivate}
+            >
+              {deactivating ? 'Deactivating...' : 'Deactivate'}
+            </button>
+          </>
+        }
+      />
 
       {error && <ErrorState title="Action failed" message={error} />}
 
       <div className="card">
-        <h2>Vehicle Information</h2>
+        <div className="section-header-inline">
+          <h2>Vehicle Information</h2>
+          <StatusBadge status={vehicle.status} />
+        </div>
         <dl className="status-grid">
           <div>
             <dt>Registration Number</dt>
-            <dd>{vehicle.registrationNumber}</dd>
+            <dd className="mono-reg">{vehicle.registrationNumber}</dd>
           </div>
           <div>
             <dt>Vehicle Type</dt>
@@ -200,24 +206,21 @@ export function VehicleDetailsPage() {
             </dd>
           </div>
           <div>
-            <dt>Capacity (kg)</dt>
-            <dd>{vehicle.capacityKg}</dd>
+            <dt>Capacity</dt>
+            <dd className="tabular-nums">{vehicle.capacityKg} kg</dd>
           </div>
           <div>
-            <dt>Current Odometer (km)</dt>
-            <dd>{vehicle.currentOdometerKm}</dd>
+            <dt>Current Odometer</dt>
+            <dd className="tabular-nums">{vehicle.currentOdometerKm} km</dd>
           </div>
           <div>
-            <dt>Status</dt>
+            <dt>Account Active</dt>
             <dd>
-              <span className={`pill status-pill-${vehicle.status.toLowerCase()}`}>
-                {vehicle.status}
-              </span>
+              <StatusBadge
+                status={vehicle.active ? 'ACTIVE' : 'INACTIVE'}
+                label={vehicle.active ? 'Active' : 'Deactivated'}
+              />
             </dd>
-          </div>
-          <div>
-            <dt>Active</dt>
-            <dd>{vehicle.active ? 'Yes' : 'No (Deactivated)'}</dd>
           </div>
           <div>
             <dt>Last Updated (Local)</dt>
@@ -263,7 +266,7 @@ export function VehicleDetailsPage() {
                 {deliveries.map((d) => (
                   <tr key={d.id}>
                     <td>
-                      <Link to={`/deliveries/${d.id}`} className="table-link">
+                      <Link to={`/deliveries/${d.id}`} className="table-link mono-code">
                         {d.deliveryNumber}
                       </Link>
                     </td>
@@ -273,9 +276,7 @@ export function VehicleDetailsPage() {
                     <td>{d.assignedDriverName || '—'}</td>
                     <td>{formatUtcToLocal(d.scheduledAt)}</td>
                     <td>
-                      <span className={`pill delivery-pill-${d.status.toLowerCase()}`}>
-                        {d.status}
-                      </span>
+                      <StatusBadge status={d.status} />
                     </td>
                   </tr>
                 ))}
@@ -305,46 +306,52 @@ export function VehicleDetailsPage() {
         {!fuelLoading && !fuelError && fuelRecords.length > 0 && (
           <>
             {fuelSummary && (
-              <dl className="status-grid" style={{ marginBottom: '1rem' }}>
+              <div className="detail-stat-strip">
                 <div>
-                  <dt>Total Fuel</dt>
-                  <dd>{fuelSummary.totalFuelLitres} L</dd>
+                  <span className="kpi-label">Total Fuel</span>
+                  <strong className="tabular-nums">{fuelSummary.totalFuelLitres} L</strong>
                 </div>
                 <div>
-                  <dt>Total Cost</dt>
-                  <dd>{formatCurrencyInr(fuelSummary.totalCost)}</dd>
+                  <span className="kpi-label">Total Cost</span>
+                  <strong className="tabular-nums">
+                    {formatCurrencyInr(fuelSummary.totalCost)}
+                  </strong>
                 </div>
                 {fuelSummary.mileageAvailable && (
                   <>
                     <div>
-                      <dt>Mileage</dt>
-                      <dd>{fuelSummary.mileageKmPerLitre} km/L</dd>
+                      <span className="kpi-label">Mileage</span>
+                      <strong className="tabular-nums">
+                        {fuelSummary.mileageKmPerLitre} km/L
+                      </strong>
                     </div>
                     <div>
-                      <dt>Cost per km</dt>
-                      <dd>{formatCurrencyInr(fuelSummary.costPerKm)} / km</dd>
+                      <span className="kpi-label">Cost per km</span>
+                      <strong className="tabular-nums">
+                        {formatCurrencyInr(fuelSummary.costPerKm)} / km
+                      </strong>
                     </div>
                   </>
                 )}
-              </dl>
+              </div>
             )}
             <div className="table-wrap">
               <table className="data-table">
                 <thead>
                   <tr>
                     <th>Recorded At (Local)</th>
-                    <th>Odometer (km)</th>
-                    <th>Fuel (L)</th>
-                    <th>Total Cost</th>
+                    <th className="num-col">Odometer (km)</th>
+                    <th className="num-col">Fuel (L)</th>
+                    <th className="num-col">Total Cost</th>
                   </tr>
                 </thead>
                 <tbody>
                   {fuelRecords.map((rec) => (
                     <tr key={rec.id}>
                       <td>{formatUtcToLocal(rec.recordedAt)}</td>
-                      <td>{rec.odometerKm}</td>
-                      <td>{rec.fuelLitres}</td>
-                      <td>{formatCurrencyInr(rec.totalCost)}</td>
+                      <td className="num-col tabular-nums">{rec.odometerKm}</td>
+                      <td className="num-col tabular-nums">{rec.fuelLitres}</td>
+                      <td className="num-col tabular-nums">{formatCurrencyInr(rec.totalCost)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -378,44 +385,44 @@ export function VehicleDetailsPage() {
         {!maintenanceLoading && !maintenanceError && maintenanceRecords.length > 0 && (
           <>
             {maintenanceReminder && maintenanceReminder.hasServiceRecord && (
-              <dl className="status-grid" style={{ marginBottom: '1rem' }}>
+              <div className="detail-stat-strip">
                 <div>
-                  <dt>Reminder Status</dt>
-                  <dd>
-                    <span className={`pill due-pill-${maintenanceReminder.dueStatus.toLowerCase()}`}>
-                      {maintenanceReminder.dueStatus}
-                    </span>
-                  </dd>
+                  <span className="kpi-label">Reminder Status</span>
+                  <div>
+                    <StatusBadge status={maintenanceReminder.dueStatus} />
+                  </div>
                 </div>
                 <div>
-                  <dt>Next Service Odometer</dt>
-                  <dd>{maintenanceReminder.nextServiceOdometerKm} km</dd>
+                  <span className="kpi-label">Next Service Odometer</span>
+                  <strong className="tabular-nums">
+                    {maintenanceReminder.nextServiceOdometerKm} km
+                  </strong>
                 </div>
                 <div>
-                  <dt>Remaining Distance</dt>
-                  <dd>{maintenanceReminder.remainingKm} km</dd>
+                  <span className="kpi-label">Remaining Distance</span>
+                  <strong className="tabular-nums">{maintenanceReminder.remainingKm} km</strong>
                 </div>
-              </dl>
+              </div>
             )}
             <div className="table-wrap">
               <table className="data-table">
                 <thead>
                   <tr>
                     <th>Service Date</th>
-                    <th>Odometer (km)</th>
+                    <th className="num-col">Odometer (km)</th>
                     <th>Description</th>
-                    <th>Interval (km)</th>
-                    <th>Cost</th>
+                    <th className="num-col">Interval (km)</th>
+                    <th className="num-col">Cost</th>
                   </tr>
                 </thead>
                 <tbody>
                   {maintenanceRecords.map((rec) => (
                     <tr key={rec.id}>
-                      <td>{rec.serviceDate}</td>
-                      <td>{rec.odometerAtServiceKm}</td>
+                      <td className="tabular-nums">{rec.serviceDate}</td>
+                      <td className="num-col tabular-nums">{rec.odometerAtServiceKm}</td>
                       <td>{rec.description}</td>
-                      <td>{rec.serviceIntervalKm}</td>
-                      <td>{formatCurrencyInr(rec.cost)}</td>
+                      <td className="num-col tabular-nums">{rec.serviceIntervalKm}</td>
+                      <td className="num-col tabular-nums">{formatCurrencyInr(rec.cost)}</td>
                     </tr>
                   ))}
                 </tbody>

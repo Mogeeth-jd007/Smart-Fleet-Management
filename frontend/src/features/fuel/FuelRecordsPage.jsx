@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { EmptyState } from '../../components/common/EmptyState';
 import { ErrorState } from '../../components/common/ErrorState';
 import { LoadingState } from '../../components/common/LoadingState';
+import { PageHeader } from '../../components/common/PageHeader';
+import { PaginationBar } from '../../components/common/PaginationBar';
 import {
   createFuelRecord,
   getVehicleFuelSummary,
@@ -27,7 +29,12 @@ export function FuelRecordsPage() {
   const [page, setPage] = useState(0);
   const pageSize = 20;
 
-  const [recordsData, setRecordsData] = useState({ items: [], page: 0, size: pageSize, totalElements: 0 });
+  const [recordsData, setRecordsData] = useState({
+    items: [],
+    page: 0,
+    size: pageSize,
+    totalElements: 0,
+  });
   const [recordsLoading, setRecordsLoading] = useState(true);
   const [recordsError, setRecordsError] = useState('');
 
@@ -178,23 +185,18 @@ export function FuelRecordsPage() {
     setPage(0);
   }
 
-  const totalPages = Math.max(1, Math.ceil(recordsData.totalElements / pageSize));
-
   return (
     <section className="page-section">
-      <div className="page-header">
-        <div>
-          <h1>Fuel Monitoring &amp; Mileage</h1>
-          <p className="muted">
-            Record fuel purchases (INR) and inspect interval-based mileage when sufficient odometer history exists.
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Fleet Assets"
+        title="Fuel Monitoring & Mileage"
+        subtitle="Record fuel purchases (INR) and inspect interval-based mileage when sufficient odometer history exists."
+      />
 
       <div className="card">
         <h2>Add Fuel Record</h2>
         {submitError && (
-          <div className="state-box state-error" role="alert">
+          <div className="state-box state-error" role="alert" style={{ marginBottom: '12px' }}>
             <span>{submitError}</span>
           </div>
         )}
@@ -335,7 +337,7 @@ export function FuelRecordsPage() {
 
           <div className="filter-actions">
             <button type="button" className="btn btn-secondary" onClick={handleClearFilters}>
-              Clear
+              Clear Filters
             </button>
           </div>
         </div>
@@ -348,58 +350,76 @@ export function FuelRecordsPage() {
             description="Mileage and cost per km are computed per vehicle across valid odometer intervals."
           />
         )}
-        {filterVehicleId && summaryLoading && <LoadingState message="Calculating vehicle fuel summary..." />}
+        {filterVehicleId && summaryLoading && (
+          <LoadingState message="Calculating vehicle fuel summary..." />
+        )}
         {filterVehicleId && !summaryLoading && summaryError && (
           <ErrorState title="Could not load summary" message={summaryError} onRetry={loadSummary} />
         )}
         {filterVehicleId && !summaryLoading && !summaryError && summary && (
           <div>
-            <dl className="status-grid">
+            <div className="detail-stat-strip">
               <div>
-                <dt>Vehicle</dt>
-                <dd>{summary.vehicleRegistrationNumber}</dd>
+                <span className="kpi-label">Vehicle</span>
+                <strong className="mono-code">{summary.vehicleRegistrationNumber}</strong>
               </div>
               <div>
-                <dt>Records in Period</dt>
-                <dd>{summary.recordCount}</dd>
+                <span className="kpi-label">Records in Period</span>
+                <strong className="tabular-nums">{summary.recordCount}</strong>
               </div>
               <div>
-                <dt>Total Fuel</dt>
-                <dd>{summary.totalFuelLitres} L</dd>
+                <span className="kpi-label">Total Fuel</span>
+                <strong className="tabular-nums">{summary.totalFuelLitres} L</strong>
               </div>
               <div>
-                <dt>Total Fuel Cost</dt>
-                <dd>{formatCurrencyInr(summary.totalCost)}</dd>
+                <span className="kpi-label">Total Fuel Cost</span>
+                <strong className="tabular-nums" style={{ color: 'var(--accent-primary)' }}>
+                  {formatCurrencyInr(summary.totalCost)}
+                </strong>
               </div>
               {summary.mileageAvailable && (
                 <>
                   <div>
-                    <dt>Interval Distance</dt>
-                    <dd>{summary.intervalDistanceKm} km</dd>
+                    <span className="kpi-label">Interval Distance</span>
+                    <strong className="tabular-nums">{summary.intervalDistanceKm} km</strong>
                   </div>
                   <div>
-                    <dt>Calculated Mileage</dt>
-                    <dd>{summary.mileageKmPerLitre} km/L</dd>
+                    <span className="kpi-label">Calculated Mileage</span>
+                    <strong className="tabular-nums" style={{ color: 'var(--color-success)' }}>
+                      {summary.mileageKmPerLitre} km/L
+                    </strong>
                   </div>
                   <div>
-                    <dt>Fuel Cost per km</dt>
-                    <dd>{formatCurrencyInr(summary.costPerKm)} / km</dd>
+                    <span className="kpi-label">Fuel Cost per km</span>
+                    <strong className="tabular-nums">
+                      {formatCurrencyInr(summary.costPerKm)} / km
+                    </strong>
                   </div>
                 </>
               )}
-            </dl>
-            <p className="muted" style={{ marginTop: '0.75rem' }}>
-              {summary.mileageNote}
-            </p>
+            </div>
+            {summary.mileageNote && (
+              <p className="muted" style={{ marginTop: '4px' }}>
+                {summary.mileageNote}
+              </p>
+            )}
           </div>
         )}
       </div>
 
       <div className="card">
-        <h2>Fuel History ({recordsData.totalElements})</h2>
+        <div className="section-header-inline">
+          <h2>Fuel History</h2>
+          <span className="muted tabular-nums">{recordsData.totalElements} entries</span>
+        </div>
+
         {recordsLoading && <LoadingState message="Loading fuel records..." />}
         {!recordsLoading && recordsError && (
-          <ErrorState title="Unable to load fuel records" message={recordsError} onRetry={loadRecords} />
+          <ErrorState
+            title="Unable to load fuel records"
+            message={recordsError}
+            onRetry={loadRecords}
+          />
         )}
         {!recordsLoading && !recordsError && recordsData.items.length === 0 && (
           <EmptyState
@@ -415,52 +435,35 @@ export function FuelRecordsPage() {
                   <tr>
                     <th>Date / Time (Local)</th>
                     <th>Vehicle</th>
-                    <th>Odometer (km)</th>
-                    <th>Fuel (L)</th>
-                    <th>Total Cost</th>
+                    <th className="num-col">Odometer (km)</th>
+                    <th className="num-col">Fuel (L)</th>
+                    <th className="num-col">Total Cost</th>
                   </tr>
                 </thead>
                 <tbody>
                   {recordsData.items.map((rec) => (
                     <tr key={rec.id}>
-                      <td>{formatUtcToLocal(rec.recordedAt)}</td>
+                      <td className="tabular-nums">{formatUtcToLocal(rec.recordedAt)}</td>
                       <td>
-                        <Link to={`/vehicles/${rec.vehicleId}`} className="table-link">
+                        <Link to={`/vehicles/${rec.vehicleId}`} className="table-link mono-code">
                           {rec.vehicleRegistrationNumber || `Vehicle #${rec.vehicleId}`}
                         </Link>
                       </td>
-                      <td>{rec.odometerKm}</td>
-                      <td>{rec.fuelLitres}</td>
-                      <td>{formatCurrencyInr(rec.totalCost)}</td>
+                      <td className="num-col tabular-nums">{rec.odometerKm}</td>
+                      <td className="num-col tabular-nums">{rec.fuelLitres}</td>
+                      <td className="num-col tabular-nums">{formatCurrencyInr(rec.totalCost)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
 
-            <div className="pagination-bar">
-              <span className="muted">
-                Page {page + 1} of {totalPages}
-              </span>
-              <div className="row-actions">
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  disabled={page === 0}
-                  onClick={() => setPage((p) => Math.max(0, p - 1))}
-                >
-                  Previous
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  disabled={page + 1 >= totalPages}
-                  onClick={() => setPage((p) => p + 1)}
-                >
-                  Next
-                </button>
-              </div>
-            </div>
+            <PaginationBar
+              page={page}
+              pageSize={pageSize}
+              totalElements={recordsData.totalElements}
+              onPageChange={setPage}
+            />
           </>
         )}
       </div>

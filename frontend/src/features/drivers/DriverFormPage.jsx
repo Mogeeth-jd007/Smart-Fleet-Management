@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ErrorState } from '../../components/common/ErrorState';
 import { LoadingState } from '../../components/common/LoadingState';
+import { PageHeader } from '../../components/common/PageHeader';
 import { createDriver, getDriver, updateDriver } from '../../services/driverService';
 import { isNonEmpty } from '../../utils/validation';
 
@@ -123,33 +124,38 @@ export function DriverFormPage() {
     return (
       <section className="page-section">
         <ErrorState title="Could not load driver" message={loadError} />
-        <Link to="/drivers" className="btn btn-secondary">
-          Back to Drivers
-        </Link>
+        <div>
+          <Link to="/drivers" className="btn btn-secondary">
+            Back to Drivers
+          </Link>
+        </div>
       </section>
     );
   }
 
   return (
     <section className="page-section">
-      <div className="page-header">
-        <div>
-          <h1>{isEdit ? `Edit Driver ${form.fullName}` : 'Add Driver'}</h1>
-          <p className="muted">Enter driver contact details and driving licence validity.</p>
-        </div>
-        <Link to={isEdit ? `/drivers/${id}` : '/drivers'} className="btn btn-secondary">
-          Cancel
-        </Link>
-      </div>
+      <PageHeader
+        eyebrow="Driver Directory"
+        title={isEdit ? `Edit Driver ${form.fullName}` : 'Add Driver'}
+        subtitle="Enter driver contact details and driving licence validity."
+        actions={
+          <Link to={isEdit ? `/drivers/${id}` : '/drivers'} className="btn btn-secondary">
+            Cancel
+          </Link>
+        }
+      />
 
-      <div className="card">
+      <div className="card form-card">
+        <h2>{isEdit ? 'Driver Details' : 'New Driver Details'}</h2>
+
         {!isActive && (
-          <div className="state-box state-error" role="alert">
+          <div className="state-box state-error" role="alert" style={{ marginBottom: '12px' }}>
             <span>Inactive drivers cannot be modified.</span>
           </div>
         )}
         {submitError && (
-          <div className="state-box state-error" role="alert">
+          <div className="state-box state-error" role="alert" style={{ marginBottom: '12px' }}>
             <span>{submitError}</span>
           </div>
         )}
@@ -172,6 +178,7 @@ export function DriverFormPage() {
             <input
               id="d-phone"
               type="tel"
+              className="tabular-nums"
               placeholder="e.g. +91 9876543210"
               value={form.phone}
               onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))}
@@ -185,6 +192,7 @@ export function DriverFormPage() {
             <input
               id="d-licence"
               type="text"
+              className="mono-code"
               value={form.licenceNumber}
               onChange={(e) => setForm((p) => ({ ...p, licenceNumber: e.target.value }))}
               disabled={submitting || !isActive}

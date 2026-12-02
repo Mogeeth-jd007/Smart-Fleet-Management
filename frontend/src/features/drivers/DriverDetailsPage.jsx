@@ -3,6 +3,8 @@ import { Link, useParams } from 'react-router-dom';
 import { EmptyState } from '../../components/common/EmptyState';
 import { ErrorState } from '../../components/common/ErrorState';
 import { LoadingState } from '../../components/common/LoadingState';
+import { PageHeader } from '../../components/common/PageHeader';
+import { StatusBadge } from '../../components/common/StatusBadge';
 import { listDeliveries } from '../../services/deliveryService';
 import { deactivateDriver, getDriver } from '../../services/driverService';
 import { formatUtcToLocal } from '../../utils/date';
@@ -84,9 +86,11 @@ export function DriverDetailsPage() {
     return (
       <section className="page-section">
         <ErrorState title="Could not load driver" message={error} onRetry={loadDriver} />
-        <Link to="/drivers" className="btn btn-secondary">
-          Back to Drivers
-        </Link>
+        <div>
+          <Link to="/drivers" className="btn btn-secondary">
+            Back to Drivers
+          </Link>
+        </div>
       </section>
     );
   }
@@ -101,35 +105,39 @@ export function DriverDetailsPage() {
 
   return (
     <section className="page-section">
-      <div className="page-header">
-        <div>
-          <h1>{driver.fullName}</h1>
-          <p className="muted">Licence: {driver.licenceNumber}</p>
-        </div>
-        <div className="row-actions">
-          <Link to="/drivers" className="btn btn-secondary">
-            Back to List
-          </Link>
-          {driver.active && (
-            <Link to={`/drivers/${driver.id}/edit`} className="btn btn-primary">
-              Edit Driver
+      <PageHeader
+        eyebrow="Driver Profile"
+        title={driver.fullName}
+        subtitle={`Licence ${driver.licenceNumber}`}
+        actions={
+          <>
+            <Link to="/drivers" className="btn btn-secondary">
+              Back to List
             </Link>
-          )}
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled={!driver.active || deactivating}
-            onClick={handleDeactivate}
-          >
-            {deactivating ? 'Deactivating...' : 'Deactivate'}
-          </button>
-        </div>
-      </div>
+            {driver.active && (
+              <Link to={`/drivers/${driver.id}/edit`} className="btn btn-primary">
+                Edit Driver
+              </Link>
+            )}
+            <button
+              type="button"
+              className="btn btn-danger"
+              disabled={!driver.active || deactivating}
+              onClick={handleDeactivate}
+            >
+              {deactivating ? 'Deactivating...' : 'Deactivate'}
+            </button>
+          </>
+        }
+      />
 
       {error && <ErrorState title="Action failed" message={error} />}
 
       <div className="card">
-        <h2>Driver Information</h2>
+        <div className="section-header-inline">
+          <h2>Driver Information</h2>
+          <StatusBadge status={driver.eligibleForAssignment ? 'ELIGIBLE' : 'NOT_ELIGIBLE'} />
+        </div>
         <dl className="status-grid">
           <div>
             <dt>Full Name</dt>
@@ -137,35 +145,29 @@ export function DriverDetailsPage() {
           </div>
           <div>
             <dt>Phone</dt>
-            <dd>{driver.phone}</dd>
+            <dd className="tabular-nums">{driver.phone}</dd>
           </div>
           <div>
             <dt>Licence Number</dt>
-            <dd>{driver.licenceNumber}</dd>
+            <dd className="mono-code">{driver.licenceNumber}</dd>
           </div>
           <div>
             <dt>Licence Expiry</dt>
-            <dd>
-              {driver.licenceExpiryDate}{' '}
-              {driver.licenceExpired ? '(Expired)' : '(Valid)'}
+            <dd className="tabular-nums" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <span>{driver.licenceExpiryDate}</span>
+              <StatusBadge
+                status={driver.licenceExpired ? 'LICENCE_EXPIRED' : 'AVAILABLE'}
+                label={driver.licenceExpired ? 'Expired' : 'Valid'}
+              />
             </dd>
           </div>
           <div>
-            <dt>Active</dt>
-            <dd>{driver.active ? 'Yes' : 'No (Deactivated)'}</dd>
-          </div>
-          <div>
-            <dt>Assignment Eligibility</dt>
+            <dt>Account Active</dt>
             <dd>
-              <span
-                className={`pill ${
-                  driver.eligibleForAssignment
-                    ? 'status-pill-available'
-                    : 'status-pill-inactive'
-                }`}
-              >
-                {driver.eligibleForAssignment ? 'Eligible' : 'Not Eligible'}
-              </span>
+              <StatusBadge
+                status={driver.active ? 'ACTIVE' : 'INACTIVE'}
+                label={driver.active ? 'Yes' : 'No (Deactivated)'}
+              />
             </dd>
           </div>
           <div>
@@ -212,19 +214,17 @@ export function DriverDetailsPage() {
                 {deliveries.map((d) => (
                   <tr key={d.id}>
                     <td>
-                      <Link to={`/deliveries/${d.id}`} className="table-link">
+                      <Link to={`/deliveries/${d.id}`} className="table-link mono-code">
                         {d.deliveryNumber}
                       </Link>
                     </td>
                     <td>
                       {d.pickup.label} → {d.destination.label}
                     </td>
-                    <td>{d.assignedVehicleRegistration || '—'}</td>
+                    <td className="mono-code">{d.assignedVehicleRegistration || '—'}</td>
                     <td>{formatUtcToLocal(d.scheduledAt)}</td>
                     <td>
-                      <span className={`pill delivery-pill-${d.status.toLowerCase()}`}>
-                        {d.status}
-                      </span>
+                      <StatusBadge status={d.status} />
                     </td>
                   </tr>
                 ))}

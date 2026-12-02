@@ -3,6 +3,9 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { EmptyState } from '../../components/common/EmptyState';
 import { ErrorState } from '../../components/common/ErrorState';
 import { LoadingState } from '../../components/common/LoadingState';
+import { PageHeader } from '../../components/common/PageHeader';
+import { PaginationBar } from '../../components/common/PaginationBar';
+import { StatusBadge } from '../../components/common/StatusBadge';
 import { listDeliveries } from '../../services/deliveryService';
 import { formatUtcToLocal } from '../../utils/date';
 
@@ -60,19 +63,18 @@ export function DeliveriesListPage() {
     setPage(0);
   }
 
-  const totalPages = Math.max(1, Math.ceil(data.totalElements / pageSize));
-
   return (
     <section className="page-section">
-      <div className="page-header">
-        <div>
-          <h1>Deliveries</h1>
-          <p className="muted">Create shipments, assign eligible vehicles &amp; drivers, and track status.</p>
-        </div>
-        <Link to="/deliveries/new" className="btn btn-primary">
-          New Delivery
-        </Link>
-      </div>
+      <PageHeader
+        eyebrow="Operations"
+        title="Deliveries"
+        subtitle="Create shipments, assign eligible vehicles & drivers, and monitor status transitions."
+        actions={
+          <Link to="/deliveries/new" className="btn btn-primary">
+            New Delivery
+          </Link>
+        }
+      />
 
       <div className="card">
         <form className="filter-bar" onSubmit={(e) => e.preventDefault()}>
@@ -136,14 +138,18 @@ export function DeliveriesListPage() {
 
           <div className="filter-actions">
             <button type="button" className="btn btn-secondary" onClick={handleClearFilters}>
-              Clear
+              Clear Filters
             </button>
           </div>
         </form>
       </div>
 
       <div className="card">
-        <h2>Delivery Orders ({data.totalElements})</h2>
+        <div className="section-header-inline">
+          <h2>Delivery Orders</h2>
+          <span className="muted tabular-nums">{data.totalElements} shipments</span>
+        </div>
+
         {loading && <LoadingState message="Loading deliveries..." />}
         {!loading && error && (
           <ErrorState title="Unable to load deliveries" message={error} onRetry={loadDeliveries} />
@@ -161,8 +167,8 @@ export function DeliveriesListPage() {
                 <thead>
                   <tr>
                     <th>Reference</th>
-                    <th>Route</th>
-                    <th>Weight (kg)</th>
+                    <th>Pickup → Destination</th>
+                    <th className="num-col">Weight (kg)</th>
                     <th>Scheduled</th>
                     <th>Vehicle / Driver</th>
                     <th>Status</th>
@@ -173,28 +179,33 @@ export function DeliveriesListPage() {
                   {data.items.map((delivery) => (
                     <tr key={delivery.id}>
                       <td>
-                        <Link to={`/deliveries/${delivery.id}`} className="table-link">
+                        <Link to={`/deliveries/${delivery.id}`} className="table-link mono-reg">
                           {delivery.deliveryNumber}
                         </Link>
                       </td>
                       <td>
-                        {delivery.pickup.label} → {delivery.destination.label}
+                        <div className="route-cell">
+                          <span>{delivery.pickup.label}</span>
+                          <span className="route-arrow" aria-hidden="true">
+                            →
+                          </span>
+                          <span>{delivery.destination.label}</span>
+                        </div>
                       </td>
-                      <td>{delivery.weightKg}</td>
-                      <td>{formatUtcToLocal(delivery.scheduledAt)}</td>
+                      <td className="num-col tabular-nums">{delivery.weightKg}</td>
+                      <td className="tabular-nums">{formatUtcToLocal(delivery.scheduledAt)}</td>
                       <td>
                         {delivery.assignedVehicleRegistration ? (
                           <span>
-                            {delivery.assignedVehicleRegistration} / {delivery.assignedDriverName}
+                            <span className="mono-code">{delivery.assignedVehicleRegistration}</span>{' '}
+                            <span className="muted">/ {delivery.assignedDriverName}</span>
                           </span>
                         ) : (
                           <span className="muted">Unassigned</span>
                         )}
                       </td>
                       <td>
-                        <span className={`pill delivery-pill-${delivery.status.toLowerCase()}`}>
-                          {delivery.status}
-                        </span>
+                        <StatusBadge status={delivery.status} />
                       </td>
                       <td>
                         <Link to={`/deliveries/${delivery.id}`} className="btn btn-secondary btn-sm">
@@ -207,29 +218,12 @@ export function DeliveriesListPage() {
               </table>
             </div>
 
-            <div className="pagination-bar">
-              <span className="muted">
-                Page {page + 1} of {totalPages}
-              </span>
-              <div className="row-actions">
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  disabled={page === 0}
-                  onClick={() => setPage((p) => Math.max(0, p - 1))}
-                >
-                  Previous
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  disabled={page + 1 >= totalPages}
-                  onClick={() => setPage((p) => p + 1)}
-                >
-                  Next
-                </button>
-              </div>
-            </div>
+            <PaginationBar
+              page={page}
+              pageSize={pageSize}
+              totalElements={data.totalElements}
+              onPageChange={setPage}
+            />
           </>
         )}
       </div>

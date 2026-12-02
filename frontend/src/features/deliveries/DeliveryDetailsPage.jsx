@@ -3,6 +3,8 @@ import { Link, useParams } from 'react-router-dom';
 import { EmptyState } from '../../components/common/EmptyState';
 import { ErrorState } from '../../components/common/ErrorState';
 import { LoadingState } from '../../components/common/LoadingState';
+import { PageHeader } from '../../components/common/PageHeader';
+import { StatusBadge } from '../../components/common/StatusBadge';
 import {
   assignDelivery,
   getDelivery,
@@ -128,9 +130,11 @@ export function DeliveryDetailsPage() {
     return (
       <section className="page-section">
         <ErrorState title="Could not load delivery" message={error} onRetry={loadDelivery} />
-        <Link to="/deliveries" className="btn btn-secondary">
-          Back to Deliveries
-        </Link>
+        <div>
+          <Link to="/deliveries" className="btn btn-secondary">
+            Back to Deliveries
+          </Link>
+        </div>
       </section>
     );
   }
@@ -145,101 +149,97 @@ export function DeliveryDetailsPage() {
 
   return (
     <section className="page-section">
-      <div className="page-header">
-        <div>
-          <h1>{delivery.deliveryNumber}</h1>
-          <p className="muted">
-            {delivery.pickup.label} → {delivery.destination.label}
-          </p>
-        </div>
-        <div className="row-actions">
-          <Link to="/deliveries" className="btn btn-secondary">
-            Back to List
-          </Link>
-          <Link to={`/routes?deliveryId=${delivery.id}`} className="btn btn-secondary">
-            Plan / View Route
-          </Link>
-          {delivery.status === 'ASSIGNED' && (
-            <button
-              type="button"
-              className="btn btn-primary"
-              disabled={actionBusy}
-              onClick={() => handleStatusTransition('IN_TRANSIT', 'In Transit')}
-            >
-              Start Transit (In Transit)
-            </button>
-          )}
-          {delivery.status === 'IN_TRANSIT' && (
-            <button
-              type="button"
-              className="btn btn-primary"
-              disabled={actionBusy}
-              onClick={() => handleStatusTransition('DELIVERED', 'Delivered')}
-            >
-              Mark Delivered
-            </button>
-          )}
-          {(delivery.status === 'PENDING' ||
-            delivery.status === 'ASSIGNED' ||
-            delivery.status === 'IN_TRANSIT') && (
-            <button
-              type="button"
-              className="btn btn-secondary"
-              disabled={actionBusy}
-              onClick={() => handleStatusTransition('CANCELLED', 'Cancelled')}
-            >
-              Cancel Delivery
-            </button>
-          )}
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Shipment Order"
+        title={<span className="mono-code">{delivery.deliveryNumber}</span>}
+        subtitle={`${delivery.pickup.label} → ${delivery.destination.label}`}
+        actions={
+          <>
+            <Link to="/deliveries" className="btn btn-secondary">
+              Back to List
+            </Link>
+            <Link to={`/routes?deliveryId=${delivery.id}`} className="btn btn-secondary">
+              Plan / View Route
+            </Link>
+            {delivery.status === 'ASSIGNED' && (
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={actionBusy}
+                onClick={() => handleStatusTransition('IN_TRANSIT', 'In Transit')}
+              >
+                Start Transit (In Transit)
+              </button>
+            )}
+            {delivery.status === 'IN_TRANSIT' && (
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={actionBusy}
+                onClick={() => handleStatusTransition('DELIVERED', 'Delivered')}
+              >
+                Mark Delivered
+              </button>
+            )}
+            {(delivery.status === 'PENDING' ||
+              delivery.status === 'ASSIGNED' ||
+              delivery.status === 'IN_TRANSIT') && (
+              <button
+                type="button"
+                className="btn btn-danger"
+                disabled={actionBusy}
+                onClick={() => handleStatusTransition('CANCELLED', 'Cancelled')}
+              >
+                Cancel Delivery
+              </button>
+            )}
+          </>
+        }
+      />
 
       {actionError && <ErrorState title="Operation could not be completed" message={actionError} />}
 
       <div className="card">
-        <h2>Delivery Details</h2>
+        <div className="section-header-inline">
+          <h2>Delivery Overview</h2>
+          <StatusBadge status={delivery.status} />
+        </div>
+
+        <div className="route-endpoints">
+          <div className="route-endpoint-box">
+            <span className="kpi-label">Pickup Location</span>
+            <strong>{delivery.pickup.label}</strong>
+            <span className="muted">{delivery.pickup.address}</span>
+          </div>
+          <div className="route-endpoint-box">
+            <span className="kpi-label">Destination Location</span>
+            <strong>{delivery.destination.label}</strong>
+            <span className="muted">{delivery.destination.address}</span>
+          </div>
+        </div>
+
         <dl className="status-grid">
           <div>
             <dt>Reference</dt>
-            <dd>{delivery.deliveryNumber}</dd>
+            <dd className="mono-code">{delivery.deliveryNumber}</dd>
           </div>
           <div>
-            <dt>Current Status</dt>
-            <dd>
-              <span className={`pill delivery-pill-${delivery.status.toLowerCase()}`}>
-                {delivery.status}
-              </span>
-            </dd>
-          </div>
-          <div>
-            <dt>Weight (kg)</dt>
-            <dd>{delivery.weightKg}</dd>
+            <dt>Weight</dt>
+            <dd className="tabular-nums">{delivery.weightKg} kg</dd>
           </div>
           <div>
             <dt>Scheduled At (Local)</dt>
-            <dd>{formatUtcToLocal(delivery.scheduledAt)}</dd>
-          </div>
-          <div>
-            <dt>Pickup</dt>
-            <dd>
-              {delivery.pickup.label} — {delivery.pickup.address}
-            </dd>
-          </div>
-          <div>
-            <dt>Destination</dt>
-            <dd>
-              {delivery.destination.label} — {delivery.destination.address}
-            </dd>
+            <dd className="tabular-nums">{formatUtcToLocal(delivery.scheduledAt)}</dd>
           </div>
           <div>
             <dt>Assigned Vehicle</dt>
             <dd>
               {delivery.assignedVehicleId ? (
-                <Link to={`/vehicles/${delivery.assignedVehicleId}`} className="table-link">
+                <Link to={`/vehicles/${delivery.assignedVehicleId}`} className="table-link mono-code">
                   {delivery.assignedVehicleRegistration || `Vehicle #${delivery.assignedVehicleId}`}
                 </Link>
               ) : (
-                'Not assigned'
+                <span className="muted">Not assigned</span>
               )}
             </dd>
           </div>
@@ -251,7 +251,7 @@ export function DeliveryDetailsPage() {
                   {delivery.assignedDriverName || `Driver #${delivery.assignedDriverId}`}
                 </Link>
               ) : (
-                'Not assigned'
+                <span className="muted">Not assigned</span>
               )}
             </dd>
           </div>
@@ -266,7 +266,8 @@ export function DeliveryDetailsPage() {
         <div className="card">
           <h2>Assign Vehicle &amp; Driver</h2>
           <p className="muted">
-            Backend verifies vehicle availability, capacity ({delivery.weightKg} kg), and driver licence validity.
+            Backend verifies vehicle availability, payload capacity ({delivery.weightKg} kg), and
+            driver licence validity.
           </p>
           {optionsLoading ? (
             <LoadingState message="Loading eligible vehicles and drivers..." />
@@ -323,37 +324,41 @@ export function DeliveryDetailsPage() {
       )}
 
       <div className="card">
-        <h2>Status History</h2>
+        <div className="section-header-inline">
+          <h2>Status History</h2>
+          <span className="muted tabular-nums">
+            {delivery.statusHistory ? delivery.statusHistory.length : 0} events
+          </span>
+        </div>
+
         {(!delivery.statusHistory || delivery.statusHistory.length === 0) && (
           <EmptyState title="No status transitions recorded" />
         )}
+
         {delivery.statusHistory && delivery.statusHistory.length > 0 && (
-          <div className="table-wrap">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>From</th>
-                  <th>To</th>
-                  <th>Changed By</th>
-                  <th>Timestamp (Local)</th>
-                </tr>
-              </thead>
-              <tbody>
-                {delivery.statusHistory.map((entry) => (
-                  <tr key={entry.id}>
-                    <td>{entry.oldStatus || '—'}</td>
-                    <td>
-                      <span className={`pill delivery-pill-${entry.newStatus.toLowerCase()}`}>
-                        {entry.newStatus}
+          <ol className="status-timeline">
+            {delivery.statusHistory.map((entry) => (
+              <li key={entry.id} className="timeline-item">
+                <span className="timeline-marker" aria-hidden="true" />
+                <div className="timeline-content">
+                  <div className="timeline-top">
+                    <div className="timeline-statuses">
+                      <StatusBadge status={entry.newStatus} />
+                      <span className="muted">
+                        {entry.oldStatus ? `from ${entry.oldStatus}` : 'Initial status'}
                       </span>
-                    </td>
-                    <td>{entry.changedByName}</td>
-                    <td>{formatUtcToLocal(entry.changedAt)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                    </div>
+                    <span className="muted tabular-nums timeline-time">
+                      {formatUtcToLocal(entry.changedAt)}
+                    </span>
+                  </div>
+                  <div className="timeline-meta">
+                    Changed by <strong>{entry.changedByName}</strong>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ol>
         )}
       </div>
     </section>

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ErrorState } from '../../components/common/ErrorState';
 import { LoadingState } from '../../components/common/LoadingState';
+import { PageHeader } from '../../components/common/PageHeader';
 import { createVehicle, getVehicle, updateVehicle } from '../../services/vehicleService';
 import { isNonEmpty, isNonNegativeNumber, isPositiveNumber } from '../../utils/validation';
 
@@ -140,9 +141,11 @@ export function VehicleFormPage() {
     return (
       <section className="page-section">
         <ErrorState title="Could not load vehicle" message={loadError} />
-        <Link to="/vehicles" className="btn btn-secondary">
-          Back to Vehicles
-        </Link>
+        <div>
+          <Link to="/vehicles" className="btn btn-secondary">
+            Back to Vehicles
+          </Link>
+        </div>
       </section>
     );
   }
@@ -151,24 +154,27 @@ export function VehicleFormPage() {
 
   return (
     <section className="page-section">
-      <div className="page-header">
-        <div>
-          <h1>{isEdit ? `Edit Vehicle ${form.registrationNumber}` : 'Add Vehicle'}</h1>
-          <p className="muted">Enter vehicle registration, specifications, capacity, and current odometer.</p>
-        </div>
-        <Link to={isEdit ? `/vehicles/${id}` : '/vehicles'} className="btn btn-secondary">
-          Cancel
-        </Link>
-      </div>
+      <PageHeader
+        eyebrow="Fleet Register"
+        title={isEdit ? `Edit Vehicle ${form.registrationNumber}` : 'Add Vehicle'}
+        subtitle="Enter vehicle registration, specifications, payload capacity, and current odometer reading."
+        actions={
+          <Link to={isEdit ? `/vehicles/${id}` : '/vehicles'} className="btn btn-secondary">
+            Cancel
+          </Link>
+        }
+      />
 
-      <div className="card">
+      <div className="card form-card">
+        <h2>{isEdit ? 'Vehicle Specifications' : 'New Vehicle Details'}</h2>
+
         {!isActive && (
-          <div className="state-box state-error" role="alert">
+          <div className="state-box state-error" role="alert" style={{ marginBottom: '12px' }}>
             <span>Inactive vehicles cannot be modified.</span>
           </div>
         )}
         {submitError && (
-          <div className="state-box state-error" role="alert">
+          <div className="state-box state-error" role="alert" style={{ marginBottom: '12px' }}>
             <span>{submitError}</span>
           </div>
         )}
@@ -179,6 +185,7 @@ export function VehicleFormPage() {
             <input
               id="v-reg"
               type="text"
+              className="mono-code"
               placeholder="e.g. TN09AB1234"
               value={form.registrationNumber}
               onChange={(e) => setForm((p) => ({ ...p, registrationNumber: e.target.value }))}
@@ -214,6 +221,7 @@ export function VehicleFormPage() {
             <input
               id="v-make"
               type="text"
+              placeholder="e.g. Tata"
               value={form.make}
               onChange={(e) => setForm((p) => ({ ...p, make: e.target.value }))}
               disabled={submitting || !isActive}
@@ -226,6 +234,7 @@ export function VehicleFormPage() {
             <input
               id="v-model"
               type="text"
+              placeholder="e.g. Ace Gold"
               value={form.model}
               onChange={(e) => setForm((p) => ({ ...p, model: e.target.value }))}
               disabled={submitting || !isActive}

@@ -3,6 +3,9 @@ import { useAuth } from '../../app/AuthProvider';
 import { EmptyState } from '../../components/common/EmptyState';
 import { ErrorState } from '../../components/common/ErrorState';
 import { LoadingState } from '../../components/common/LoadingState';
+import { PageHeader } from '../../components/common/PageHeader';
+import { PaginationBar } from '../../components/common/PaginationBar';
+import { StatusBadge } from '../../components/common/StatusBadge';
 import { createUser, deactivateUser, listUsers } from '../../services/authService';
 import { formatUtcToLocal } from '../../utils/date';
 import { isNonEmpty } from '../../utils/validation';
@@ -107,17 +110,17 @@ export function UsersPage() {
 
   return (
     <section className="page-section">
-      <div className="page-header">
-        <div>
-          <h1>User Access Management</h1>
-          <p className="muted">Administrator-only management of fleet staff accounts and roles.</p>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Administration"
+        title="User Access Management"
+        subtitle="Administrator-only management of fleet staff accounts and role assignments."
+        actions={<StatusBadge status="ADMIN" label="Admin Restricted" showDot={false} />}
+      />
 
       <div className="card">
         <h2>Create User Account</h2>
         {formError && (
-          <div className="state-box state-error" role="alert">
+          <div className="state-box state-error" role="alert" style={{ marginBottom: '12px' }}>
             <span>{formError}</span>
           </div>
         )}
@@ -181,7 +184,11 @@ export function UsersPage() {
       </div>
 
       <div className="card">
-        <h2>Accounts ({usersData.totalElements})</h2>
+        <div className="section-header-inline">
+          <h2>Accounts</h2>
+          <span className="muted tabular-nums">{usersData.totalElements} users</span>
+        </div>
+
         {loading && <LoadingState message="Loading user accounts..." />}
         {!loading && loadError && (
           <ErrorState title="Could not load users" message={loadError} onRetry={() => loadUsers(0)} />
@@ -190,50 +197,62 @@ export function UsersPage() {
           <EmptyState title="No user accounts found" description="Create a fleet manager account above." />
         )}
         {!loading && !loadError && usersData.items.length > 0 && (
-          <div className="table-wrap">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Email</th>
-                  <th>Role</th>
-                  <th>Status</th>
-                  <th>Created</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {usersData.items.map((account) => {
-                  const isSelf = currentUser?.id === account.id;
-                  return (
-                    <tr key={account.id}>
-                      <td>{account.name}</td>
-                      <td>{account.email}</td>
-                      <td>
-                        <span className="pill">{account.role}</span>
-                      </td>
-                      <td>
-                        <span className={account.active ? 'status-active' : 'status-inactive'}>
-                          {account.active ? 'Active' : 'Inactive'}
-                        </span>
-                      </td>
-                      <td>{formatUtcToLocal(account.createdAt)}</td>
-                      <td>
-                        <button
-                          type="button"
-                          className="btn btn-secondary"
-                          disabled={!account.active || isSelf || actionBusyId === account.id}
-                          onClick={() => handleDeactivate(account)}
-                        >
-                          {actionBusyId === account.id ? 'Deactivating...' : 'Deactivate'}
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <>
+            <div className="table-wrap">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>Created</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {usersData.items.map((account) => {
+                    const isSelf = currentUser?.id === account.id;
+                    return (
+                      <tr key={account.id}>
+                        <td>{account.name}</td>
+                        <td>{account.email}</td>
+                        <td>
+                          <StatusBadge status={account.role} showDot={false} />
+                        </td>
+                        <td>
+                          <StatusBadge
+                            status={account.active ? 'ACTIVE' : 'INACTIVE'}
+                            label={account.active ? 'Active' : 'Inactive'}
+                          />
+                        </td>
+                        <td className="tabular-nums">{formatUtcToLocal(account.createdAt)}</td>
+                        <td>
+                          <button
+                            type="button"
+                            className="btn btn-danger btn-sm"
+                            disabled={!account.active || isSelf || actionBusyId === account.id}
+                            onClick={() => handleDeactivate(account)}
+                          >
+                            {actionBusyId === account.id ? 'Deactivating...' : 'Deactivate'}
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {usersData.totalElements > usersData.size && (
+              <PaginationBar
+                page={usersData.page}
+                pageSize={usersData.size}
+                totalElements={usersData.totalElements}
+                onPageChange={(nextPage) => loadUsers(nextPage)}
+              />
+            )}
+          </>
         )}
       </div>
     </section>
